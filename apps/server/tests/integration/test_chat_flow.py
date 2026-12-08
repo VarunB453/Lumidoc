@@ -97,3 +97,26 @@ async def test_chat_stream_endpoint(client, auth_headers):
     assert r.status_code == 200
     body = r.text
     assert "event:" in body or "data:" in body
+
+
+@pytest.mark.asyncio
+async def test_chat_stream_endpoint_hides_unexpected_errors(monkeypatch, auth_headers):
+    from app.api.v1.endpoints.chat import stream_message
+    from app.services.chat_service import chat_service
+
+    async def failing_stream(*_args, **_kwargs):
+        yield {"event": "token", "data": {"text": "partial"}}
+        raise RuntimeError("sensitive database diagnostic")
+
+    monkeypatch.setattr(chat_service, "stream_answer", failing_stream)
+    response = await stream_message(
+        "conversation-id",
+        "Hello?",
+        user_id=auth_headers["user"]["id"],
+    )
+    chunks = [chunk async for chunk in response.body_iterator]
+    body = b"".join(chunks).decode()
+
+    assert "event: error" in body
+    assert "Unable to complete the chat response." in body
+    assert "sensitive database diagnostic" not in body

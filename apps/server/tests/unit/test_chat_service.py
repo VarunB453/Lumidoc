@@ -8,6 +8,8 @@ from app.models.file import FileModel
 from app.services.chat_service import ChatService, chat_service
 from app.services.vector_store import vector_store
 
+_stream_answer = ChatService.stream_answer
+
 
 @pytest.mark.asyncio
 async def test_create_conversation_validates_file_ownership():
@@ -100,7 +102,8 @@ async def test_stream_answer_hides_upstream_error(monkeypatch):
 
     events = [
         event
-        async for event in chat_service.stream_answer(
+        async for event in _stream_answer(
+            chat_service,
             conv["id"], "u_stream_error", "Hello?"
         )
     ]
