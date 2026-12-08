@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
 import TranslatePanel from '@/components/chat/TranslatePanel'
@@ -30,10 +30,14 @@ describe('TranslatePanel', () => {
     })
 
     render(<TranslatePanel onClose={vi.fn()} onUseInChat={vi.fn()} />)
-    await userEvent.type(screen.getByPlaceholderText('Type or paste text to translate…'), 'Hello')
-    await userEvent.click(screen.getByRole('button', { name: 'Translate' }))
+    await act(async () => {
+      await userEvent.type(screen.getByPlaceholderText('Type or paste text to translate…'), 'Hello')
+      await userEvent.click(screen.getByRole('button', { name: 'Translate' }))
+    })
     await screen.findByText('Hola')
-    await userEvent.click(screen.getByRole('button', { name: 'Copy' }))
+    await act(async () => {
+      await userEvent.click(screen.getByRole('button', { name: 'Copy' }))
+    })
 
     expect(toast.error).toHaveBeenCalledWith('Unable to copy translation')
   })

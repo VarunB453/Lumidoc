@@ -361,9 +361,9 @@ export default function ChatMessage({ message, index, onTimestampClick, onRetry 
 
             {/* Timestamp refs */}
             {!isUser && message.timestamp_refs && message.timestamp_refs.length > 0 && (
-              <div className="mt-3 flex flex-wrap gap-2">
-                {message.timestamp_refs.map((ts, i) => (
-                  (() => {
+              <>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {message.timestamp_refs.map((ts, i) => {
                     const label = `${Math.floor(ts.start_time / 60)}:${String(Math.floor(ts.start_time % 60)).padStart(2, '0')}`
                     const className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium font-mono'
                     const style = {
@@ -387,14 +387,14 @@ export default function ChatMessage({ message, index, onTimestampClick, onRetry 
                         {label}
                       </span>
                     )
-                  })()
-                ))}
-              </div>
-              {!onTimestampClick && (
-                <p className="mt-2 text-xs text-text-muted">
-                  Playback is unavailable for this timestamp.
-                </p>
-              )}
+                  })}
+                </div>
+                {!onTimestampClick && (
+                  <p className="mt-2 text-xs text-text-muted">
+                    Playback is unavailable for this timestamp.
+                  </p>
+                )}
+              </>
             )}
 
             {message.error && onRetry && (
