@@ -1,9 +1,11 @@
 import { motion } from 'framer-motion'
 import { User, Play, FileText, Music, Video, Copy, ThumbsUp, ThumbsDown } from 'lucide-react'
 import ReactMarkdown from 'react-markdown'
+import { useState } from 'react'
 import { cn, formatFileSize } from '@/lib/utils'
 import type { Message, TimestampRef } from '@/types'
 import { format } from 'date-fns'
+import toast from 'react-hot-toast'
 
 /* ─── Animated AI Orb Icon (3D morphing blue shapes) ─── */
 function AnimatedAIOrb() {
@@ -131,6 +133,34 @@ interface ChatMessageProps {
 
 export default function ChatMessage({ message, index, onTimestampClick }: ChatMessageProps) {
   const isUser = message.role === 'user'
+  const [feedback, setFeedback] = useState<'up' | 'down' | null>(null)
+
+  const handleCopy = async () => {
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(message.content)
+      } else {
+        const textarea = document.createElement('textarea')
+        textarea.value = message.content
+        textarea.style.position = 'fixed'
+        textarea.style.opacity = '0'
+        document.body.appendChild(textarea)
+        textarea.select()
+        const copied = document.execCommand('copy')
+        document.body.removeChild(textarea)
+        if (!copied) throw new Error('Copy failed')
+      }
+      toast.success('Message copied')
+    } catch {
+      toast.error('Unable to copy message')
+    }
+  }
+
+  const handleFeedback = (value: 'up' | 'down') => {
+    const next = feedback === value ? null : value
+    setFeedback(next)
+    toast.success(next ? (next === 'up' ? 'Marked as helpful' : 'Feedback submitted') : 'Feedback removed')
+  }
 
   const renderContent = (content: string) => {
     return (
@@ -359,8 +389,9 @@ export default function ChatMessage({ message, index, onTimestampClick }: ChatMe
 
       {/* Action buttons on hover (AI messages only) */}
       {!isUser && (
-        <div className="absolute right-0 top-2 opacity-0 group-hover:opacity-100 transition-opacity duration-200 flex items-center gap-1">
+        <div className="absolute right-0 top-2 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity duration-200 flex items-center gap-1">
           <button
+            onClick={handleCopy}
             className="w-7 h-7 rounded-lg flex items-center justify-center transition-colors hover:bg-white/5"
             aria-label="Copy message"
             style={{ color: '#8A8A7A' }}
@@ -368,16 +399,20 @@ export default function ChatMessage({ message, index, onTimestampClick }: ChatMe
             <Copy className="w-3.5 h-3.5" />
           </button>
           <button
+            onClick={() => handleFeedback('up')}
+            aria-pressed={feedback === 'up'}
             className="w-7 h-7 rounded-lg flex items-center justify-center transition-colors hover:bg-white/5"
             aria-label="Thumbs up"
-            style={{ color: '#8A8A7A' }}
+            style={{ color: feedback === 'up' ? '#E8622A' : '#8A8A7A' }}
           >
             <ThumbsUp className="w-3.5 h-3.5" />
           </button>
           <button
+            onClick={() => handleFeedback('down')}
+            aria-pressed={feedback === 'down'}
             className="w-7 h-7 rounded-lg flex items-center justify-center transition-colors hover:bg-white/5"
             aria-label="Thumbs down"
-            style={{ color: '#8A8A7A' }}
+            style={{ color: feedback === 'down' ? '#E8622A' : '#8A8A7A' }}
           >
             <ThumbsDown className="w-3.5 h-3.5" />
           </button>
