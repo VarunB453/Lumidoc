@@ -22,9 +22,17 @@ interface Props {
   selectedIds: string[]
   onToggle: (id: string) => void
   onClose: () => void
+  fileTypes?: FileType[]
+  title?: string
 }
 
-export default function FilePickerPanel({ selectedIds, onToggle, onClose }: Props) {
+export default function FilePickerPanel({
+  selectedIds,
+  onToggle,
+  onClose,
+  fileTypes,
+  title = 'Attach files from your library',
+}: Props) {
   const navigate = useNavigate()
   const { files, loadFiles } = useStore()
 
@@ -32,7 +40,11 @@ export default function FilePickerPanel({ selectedIds, onToggle, onClose }: Prop
     loadFiles().catch(() => {})
   }, [loadFiles])
 
-  const ready = files.filter((f) => f.status === 'ready')
+  const ready = files.filter(
+    (f) =>
+      f.status === 'ready' &&
+      (!fileTypes || fileTypes.includes(f.file_type)),
+  )
 
   return (
     <motion.div
@@ -42,7 +54,7 @@ export default function FilePickerPanel({ selectedIds, onToggle, onClose }: Prop
       className="surface rounded-2xl shadow-soft-lg border border-primary-50 dark:border-primary-900 p-4 mb-3 max-h-72 overflow-y-auto scrollbar-thin"
     >
       <div className="flex items-center justify-between mb-3">
-        <h4 className="font-semibold text-sm text-text-primary">Attach files from your library</h4>
+        <h4 className="font-semibold text-sm text-text-primary">{title}</h4>
         <button
           onClick={onClose}
           className="text-xs text-text-muted hover:text-text-primary"
@@ -54,7 +66,9 @@ export default function FilePickerPanel({ selectedIds, onToggle, onClose }: Prop
         <div className="text-center py-6">
           <Upload className="w-6 h-6 text-text-muted mx-auto mb-2" />
           <p className="text-sm text-text-muted mb-3">
-            You haven't uploaded any files yet.
+            {fileTypes
+              ? 'You haven\'t uploaded any matching ready files yet.'
+              : 'You haven\'t uploaded any files yet.'}
           </p>
           <button
             onClick={() => navigate('/upload')}

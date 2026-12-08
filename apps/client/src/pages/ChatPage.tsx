@@ -360,6 +360,16 @@ export default function ChatPage() {
                 onClose={() => setOpenPanel(null)}
               />
             )}
+            {openPanel === 'audio' && (
+              <FilePickerPanel
+                key="audio"
+                selectedIds={selectedFileIds}
+                onToggle={toggleFile}
+                onClose={() => setOpenPanel(null)}
+                fileTypes={['audio', 'video']}
+                title="Attach audio or video"
+              />
+            )}
             {openPanel === 'translate' && (
               <TranslatePanel
                 key="translate"

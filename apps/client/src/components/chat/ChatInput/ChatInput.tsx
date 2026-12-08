@@ -6,7 +6,6 @@ import {
   Paperclip,
   Plus,
   FileText,
-  Image as ImageIcon,
   Languages,
   Headphones,
   Square,
@@ -18,7 +17,7 @@ import { useVoiceRecorder } from '@/hooks/useVoiceRecorder'
 import { miscApi, extractError } from '@/lib/api'
 import toast from 'react-hot-toast'
 
-export type ChatPanel = 'files' | 'translate' | 'images' | 'audio' | null
+export type ChatPanel = 'files' | 'translate' | 'audio' | null
 
 const quickActions: Array<{
   icon: typeof FileText
@@ -28,7 +27,6 @@ const quickActions: Array<{
   action: ChatPanel
 }> = [
   { icon: FileText, label: 'Chat Files', color: 'text-red-400', bg: 'bg-red-900/30', action: 'files' },
-  { icon: ImageIcon, label: 'Images', color: 'text-blue-400', bg: 'bg-blue-900/30', action: 'images' },
   { icon: Languages, label: 'Translate', color: 'text-green-400', bg: 'bg-green-900/30', action: 'translate' },
   { icon: Headphones, label: 'Audio Chat', color: 'text-orange-400', bg: 'bg-orange-900/30', action: 'audio' },
 ]
