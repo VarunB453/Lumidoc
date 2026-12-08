@@ -1,9 +1,10 @@
-import { useEffect } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { motion } from 'framer-motion'
-import { FileText, Music, Video, Check, Upload } from 'lucide-react'
+import { FileText, Music, Video, Check, Upload, Loader2, AlertCircle } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { useStore } from '@/store'
 import { cn, formatFileSize } from '@/lib/utils'
+import { extractError } from '@/lib/api'
 import type { FileType } from '@/types'
 
 const ICONS: Record<FileType, typeof FileText> = {
@@ -35,16 +36,26 @@ export default function FilePickerPanel({
 }: Props) {
   const navigate = useNavigate()
   const { files, loadFiles } = useStore()
+  const [loadError, setLoadError] = useState<string | null>(null)
 
-  useEffect(() => {
-    loadFiles().catch(() => {})
+  const refreshFiles = useCallback(async () => {
+    setLoadError(null)
+    try {
+      await loadFiles()
+    } catch (error) {
+      setLoadError(extractError(error))
+    }
   }, [loadFiles])
 
-  const ready = files.filter(
-    (f) =>
-      f.status === 'ready' &&
-      (!fileTypes || fileTypes.includes(f.file_type)),
+  useEffect(() => {
+    void refreshFiles()
+  }, [refreshFiles])
+
+  const matchingFiles = files.filter(
+    (file) => !fileTypes || fileTypes.includes(file.file_type),
   )
+  const ready = matchingFiles.filter((file) => file.status === 'ready')
+  const processing = matchingFiles.filter((file) => file.status !== 'ready')
 
   return (
     <motion.div
@@ -62,12 +73,22 @@ export default function FilePickerPanel({
           Done
         </button>
       </div>
-      {ready.length === 0 ? (
+      {loadError ? (
+        <div role="alert" className="text-center py-6">
+          <p className="text-sm text-red-500 mb-3">{loadError}</p>
+          <button
+            onClick={() => void refreshFiles()}
+            className="text-sm text-primary font-medium hover:underline"
+          >
+            Try again
+          </button>
+        </div>
+      ) : matchingFiles.length === 0 ? (
         <div className="text-center py-6">
           <Upload className="w-6 h-6 text-text-muted mx-auto mb-2" />
           <p className="text-sm text-text-muted mb-3">
             {fileTypes
-              ? 'You haven\'t uploaded any matching ready files yet.'
+              ? 'You haven\'t uploaded any matching files yet.'
               : 'You haven\'t uploaded any files yet.'}
           </p>
           <button
@@ -114,6 +135,28 @@ export default function FilePickerPanel({
               </button>
             )
           })}
+          {processing.map((file) => (
+            <div
+              key={file.id}
+              className="flex items-center gap-3 p-2 rounded-xl"
+              aria-label={`${file.original_name}: ${file.status}`}
+            >
+              {file.status === 'failed' ? (
+                <AlertCircle className="w-4 h-4 flex-shrink-0 text-red-500" />
+              ) : (
+                <Loader2 className="w-4 h-4 flex-shrink-0 animate-spin text-text-muted" />
+              )}
+              <div className="flex-1 min-w-0">
+                <p className="text-sm font-medium text-text-primary truncate">
+                  {file.original_name}
+                </p>
+                <p className={cn('text-xs', file.status === 'failed' ? 'text-red-500' : 'text-text-muted')}>
+                  {file.status === 'failed' ? 'Processing failed' : `Status: ${file.status}`}
+                  {file.status === 'failed' && file.error_message ? ` — ${file.error_message}` : ''}
+                </p>
+              </div>
+            </div>
+          ))}
         </div>
       )}
     </motion.div>

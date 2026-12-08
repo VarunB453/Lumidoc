@@ -4,7 +4,7 @@ import { AnimatePresence } from 'framer-motion'
 import {
   X,
   Sparkles,
-  MoreVertical,
+  FolderOpen,
   Loader2,
   Pencil,
   Star,
@@ -124,6 +124,17 @@ export default function ChatPage() {
 
       // Sync attachments with the conversation if they changed.
       const activeFileIds = attachmentIds ?? selectedFileIds
+      const attachments = activeFileIds.flatMap((fileId) => {
+        const file = files.find((item) => item.id === fileId)
+        return file
+          ? [{
+              id: file.id,
+              name: file.original_name,
+              type: file.file_type,
+              size: file.size_bytes,
+            }]
+          : []
+      })
       if (activeFileIds.length > 0 && conversation) {
         const same =
           activeFileIds.length === (conversation.file_ids?.length || 0) &&
@@ -152,6 +163,7 @@ export default function ChatPage() {
           content,
           source_chunks: [],
           timestamp_refs: [],
+          attachments,
           created_at: now,
         },
         {
@@ -225,7 +237,7 @@ export default function ChatPage() {
       })
       streamHandleRef.current = handle
     },
-    [id, isStreaming, conversation, updateConversation, upsertConversation, selectedFileIds],
+    [id, isStreaming, conversation, updateConversation, upsertConversation, selectedFileIds, files],
   )
 
   // ---------- Misc handlers ----------
@@ -260,22 +272,29 @@ export default function ChatPage() {
 
   const playerRef = useRef<HTMLAudioElement | HTMLVideoElement>(null)
   const [mediaUrl, setMediaUrl] = useState<string>('')
+  const [mediaError, setMediaError] = useState<string | null>(null)
+  const [mediaAttempt, setMediaAttempt] = useState(0)
   useEffect(() => {
     let cancelled = false
     if (!playableFile) {
       setMediaUrl('')
+      setMediaError(null)
       return
     }
+    setMediaUrl('')
+    setMediaError(null)
     filesApi
       .downloadUrl(playableFile.id)
       .then((url) => {
         if (!cancelled) setMediaUrl(buildAssetUrl(url))
       })
-      .catch(() => setMediaUrl(''))
+      .catch((err) => {
+        if (!cancelled) setMediaError(extractError(err))
+      })
     return () => {
       cancelled = true
     }
-  }, [playableFile])
+  }, [playableFile, mediaAttempt])
 
   const handleTimestampClick = (ref: TimestampRef) => {
     if (playerRef.current) {
@@ -453,9 +472,10 @@ export default function ChatPage() {
             onClick={() => navigate('/files')}
             className="w-9 h-9 rounded-lg flex items-center justify-center transition-colors hover:bg-white/5"
             style={{ color: '#8A8A7A' }}
-            aria-label="More options"
+            aria-label="Open files"
+            title="Open files"
           >
-            <MoreVertical className="w-5 h-5" />
+            <FolderOpen className="w-5 h-5" />
           </button>
           <button
             onClick={() => navigate('/dashboard')}
@@ -486,6 +506,21 @@ export default function ChatPage() {
               className="w-full"
             />
           )}
+        </div>
+      )}
+      {playableFile && mediaError && (
+        <div
+          role="alert"
+          className="flex items-center justify-between gap-4 px-6 py-3 text-sm"
+          style={{ backgroundColor: 'rgba(10, 10, 10, 0.8)', borderBottom: '1px solid rgba(255,255,255,0.05)', color: '#F2F0E8' }}
+        >
+          <span>Unable to load {playableFile.original_name}: {mediaError}</span>
+          <button
+            onClick={() => setMediaAttempt((attempt) => attempt + 1)}
+            className="flex-shrink-0 text-primary hover:underline"
+          >
+            Retry
+          </button>
         </div>
       )}
 
