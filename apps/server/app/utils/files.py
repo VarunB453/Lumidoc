@@ -3,7 +3,6 @@ from __future__ import annotations
 
 import hashlib
 import mimetypes
-import os
 from pathlib import Path
 
 ALLOWED_EXTENSIONS = {
@@ -34,8 +33,7 @@ def get_mime_type(filename: str) -> str:
 
 def sanitize_filename(filename: str) -> str:
     """Remove path separators and limit length."""
-    name = os.path.basename(filename)
-    # Remove any non-printable characters
+    name = filename.replace("\\", "/").rsplit("/", 1)[-1]
     name = "".join(c for c in name if c.isprintable())
     if len(name) > MAX_FILENAME_LENGTH:
         ext = get_file_extension(name)
