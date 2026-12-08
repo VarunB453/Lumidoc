@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import io
+import json
 
 import pytest
 
@@ -115,8 +116,9 @@ async def test_chat_stream_endpoint_hides_unexpected_errors(monkeypatch, auth_he
         user_id=auth_headers["user"]["id"],
     )
     chunks = [chunk async for chunk in response.body_iterator]
-    body = b"".join(chunks).decode()
+    error = chunks[-1]
+    error_data = json.loads(error["data"])
 
-    assert "event: error" in body
-    assert "Unable to complete the chat response." in body
-    assert "sensitive database diagnostic" not in body
+    assert error["event"] == "error"
+    assert error_data["message"] == "Unable to complete the chat response."
+    assert "sensitive database diagnostic" not in error_data["message"]
