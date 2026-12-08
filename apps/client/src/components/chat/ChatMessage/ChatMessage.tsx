@@ -258,20 +258,6 @@ export default function ChatMessage({ message, index, onTimestampClick, onRetry 
           </div>
         )}
 
-        {message.error && onRetry && (
-          <div className="mt-3 flex items-center justify-between gap-3 rounded-xl border px-3 py-2"
-            style={{ borderColor: 'rgba(232, 98, 42, 0.25)', background: 'rgba(232, 98, 42, 0.06)' }}>
-            <span className="text-xs text-text-muted">{message.error}</span>
-            <button
-              type="button"
-              onClick={onRetry}
-              className="text-xs font-medium text-primary hover:underline focus-ring"
-            >
-              Retry
-            </button>
-          </div>
-        )}
-
         {/* Message Content */}
         <div className={cn('max-w-[80%]', isUser ? 'items-end' : 'items-start')}>
           <div
@@ -392,6 +378,20 @@ export default function ChatMessage({ message, index, onTimestampClick, onRetry 
                     {String(Math.floor(ts.start_time % 60)).padStart(2, '0')}
                   </button>
                 ))}
+              </div>
+            )}
+
+            {message.error && onRetry && (
+              <div className="mt-3 flex items-center justify-between gap-3 rounded-xl border px-3 py-2"
+                style={{ borderColor: 'rgba(232, 98, 42, 0.25)', background: 'rgba(232, 98, 42, 0.06)' }}>
+                <span className="text-xs text-text-muted">{message.error}</span>
+                <button
+                  type="button"
+                  onClick={onRetry}
+                  className="text-xs font-medium text-primary hover:underline focus-ring"
+                >
+                  Retry
+                </button>
               </div>
             )}
           </div>

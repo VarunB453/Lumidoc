@@ -61,4 +61,21 @@ describe('ChatMessage actions', () => {
     })
     expect(thumbsDown).toHaveAttribute('aria-pressed', 'false')
   })
+
+  it('renders a retry action for streaming errors', async () => {
+    const onRetry = vi.fn()
+    render(
+      <ChatMessage
+        message={{ ...message, pending: false, error: 'LLM response timed out' }}
+        index={0}
+        onRetry={onRetry}
+      />,
+    )
+
+    await act(async () => {
+      await userEvent.click(screen.getByRole('button', { name: 'Retry' }))
+    })
+
+    expect(onRetry).toHaveBeenCalledTimes(1)
+  })
 })

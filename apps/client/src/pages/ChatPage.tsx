@@ -45,6 +45,7 @@ export default function ChatPage() {
   const [openPanel, setOpenPanel] = useState<ChatPanel>(null)
   const [draftFromTranslate, setDraftFromTranslate] = useState<string>('')
   const [selectedFileIds, setSelectedFileIds] = useState<string[]>([])
+  const [retryRequest, setRetryRequest] = useState<{ content: string; attachmentIds?: string[] } | null>(null)
   const messagesEndRef = useRef<HTMLDivElement>(null)
   const streamHandleRef = useRef<StreamHandle | null>(null)
   const conversation = conversations.find((c) => c.id === id)
@@ -86,6 +87,7 @@ export default function ChatPage() {
   const handleSend = useCallback(
     async (content: string, attachmentIds?: string[]) => {
       if (!id || isStreaming) return
+      setRetryRequest({ content, attachmentIds })
 
       // Sync attachments with the conversation if they changed.
       const activeFileIds = attachmentIds ?? selectedFileIds
@@ -165,6 +167,7 @@ export default function ChatPage() {
                     content: full || m.content,
                     timestamp_refs,
                     pending: false,
+                    error: undefined,
                   }
                 : m,
             ),
@@ -176,7 +179,7 @@ export default function ChatPage() {
           setMessages((prev) =>
             prev.map((m) =>
               m.id === tempAiId
-                ? { ...m, content: m.content || `(${msg})`, pending: false }
+                ? { ...m, pending: false, error: msg || 'Streaming failed' }
                 : m,
             ),
           )
@@ -193,6 +196,19 @@ export default function ChatPage() {
   )
 
   // ---------- Misc handlers ----------
+  const handleStop = useCallback(() => {
+    streamHandleRef.current?.close()
+    streamHandleRef.current = null
+    setIsStreaming(false)
+    setMessages((prev) =>
+      prev.map((m) =>
+        m.pending
+          ? { ...m, content: m.content || 'Response stopped.', pending: false }
+          : m,
+      ),
+    )
+  }, [])
+
   const toggleFile = (fid: string) =>
     setSelectedFileIds((prev) =>
       prev.includes(fid) ? prev.filter((x) => x !== fid) : [...prev, fid],
@@ -342,6 +358,11 @@ export default function ChatPage() {
                 message={message}
                 index={index}
                 onTimestampClick={handleTimestampClick}
+                onRetry={
+                  message.error && retryRequest
+                    ? () => handleSend(retryRequest.content, retryRequest.attachmentIds)
+                    : undefined
+                }
               />
             ))}
             <div ref={messagesEndRef} />
@@ -384,6 +405,7 @@ export default function ChatPage() {
           <ChatInput
             onSend={handleSend}
             isLoading={isStreaming}
+            onStop={handleStop}
             onOpenPanel={(p) => setOpenPanel(openPanel === p ? null : p)}
             selectedFileIds={selectedFileIds}
             onClearAttachments={() => setSelectedFileIds([])}
