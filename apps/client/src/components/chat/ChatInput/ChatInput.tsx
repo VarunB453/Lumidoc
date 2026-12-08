@@ -34,6 +34,7 @@ const quickActions: Array<{
 interface ChatInputProps {
   onSend: (message: string, attachmentIds?: string[]) => void
   isLoading?: boolean
+  onStop?: () => void
   onOpenPanel?: (panel: ChatPanel) => void
   selectedFileIds?: string[]
   onClearAttachments?: () => void
@@ -43,6 +44,7 @@ interface ChatInputProps {
 export default function ChatInput({
   onSend,
   isLoading,
+  onStop,
   onOpenPanel,
   selectedFileIds = [],
   onClearAttachments,
@@ -240,25 +242,25 @@ export default function ChatInput({
             <motion.button
               whileHover={{ scale: 1.05 }}
               whileTap={{ scale: 0.95, rotate: -15 }}
-              onClick={handleSubmit}
-              disabled={!message.trim() || isLoading}
+              onClick={isLoading ? onStop : handleSubmit}
+              disabled={isLoading ? !onStop : !message.trim()}
               className={cn(
                 'w-10 h-10 rounded-xl flex items-center justify-center transition-all duration-200 focus-ring',
-                message.trim() && !isLoading
+                (isLoading ? onStop : message.trim())
                   ? 'text-white'
                   : 'cursor-not-allowed opacity-40',
               )}
               style={{
-                background: message.trim() && !isLoading
+                background: (isLoading ? onStop : message.trim())
                   ? '#E8622A'
                   : 'rgba(232, 98, 42, 0.12)',
-                boxShadow: message.trim() && !isLoading
+                boxShadow: (isLoading ? onStop : message.trim())
                   ? '0 0 20px rgba(232, 98, 42, 0.25)'
                   : 'none',
               }}
-              aria-label="Send message"
+              aria-label={isLoading ? 'Stop generating' : 'Send message'}
             >
-              <Send className="w-5 h-5" />
+              {isLoading ? <Square className="w-4 h-4" /> : <Send className="w-5 h-5" />}
             </motion.button>
           </div>
         </div>

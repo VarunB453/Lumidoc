@@ -25,6 +25,8 @@ export interface Message {
   voice_duration?: number
   // Local marker so we can render a streaming spinner.
   pending?: boolean
+  // Local marker for a recoverable streaming failure.
+  error?: string
 }
 
 export interface ChatAttachment {

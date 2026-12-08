@@ -129,9 +129,10 @@ interface ChatMessageProps {
   message: Message
   index: number
   onTimestampClick?: (ref: TimestampRef) => void
+  onRetry?: () => void
 }
 
-export default function ChatMessage({ message, index, onTimestampClick }: ChatMessageProps) {
+export default function ChatMessage({ message, index, onTimestampClick, onRetry }: ChatMessageProps) {
   const isUser = message.role === 'user'
   const [feedback, setFeedback] = useState<'up' | 'down' | null>(null)
 
@@ -254,6 +255,20 @@ export default function ChatMessage({ message, index, onTimestampClick }: ChatMe
         ) : (
           <div className="flex-shrink-0">
             <AnimatedAIOrb />
+          </div>
+        )}
+
+        {message.error && onRetry && (
+          <div className="mt-3 flex items-center justify-between gap-3 rounded-xl border px-3 py-2"
+            style={{ borderColor: 'rgba(232, 98, 42, 0.25)', background: 'rgba(232, 98, 42, 0.06)' }}>
+            <span className="text-xs text-text-muted">{message.error}</span>
+            <button
+              type="button"
+              onClick={onRetry}
+              className="text-xs font-medium text-primary hover:underline focus-ring"
+            >
+              Retry
+            </button>
           </div>
         )}
 

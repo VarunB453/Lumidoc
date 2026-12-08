@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
 import ChatMessage from '@/components/chat/ChatMessage/ChatMessage'
@@ -32,7 +32,9 @@ describe('ChatMessage actions', () => {
     })
 
     render(<ChatMessage message={message} index={0} />)
-    await userEvent.click(screen.getByRole('button', { name: 'Copy message' }))
+    await act(async () => {
+      await userEvent.click(screen.getByRole('button', { name: 'Copy message' }))
+    })
 
     expect(writeText).toHaveBeenCalledWith('A useful answer')
   })
@@ -43,14 +45,20 @@ describe('ChatMessage actions', () => {
     const thumbsUp = screen.getByRole('button', { name: 'Thumbs up' })
     const thumbsDown = screen.getByRole('button', { name: 'Thumbs down' })
 
-    await userEvent.click(thumbsUp)
+    await act(async () => {
+      await userEvent.click(thumbsUp)
+    })
     expect(thumbsUp).toHaveAttribute('aria-pressed', 'true')
 
-    await userEvent.click(thumbsDown)
+    await act(async () => {
+      await userEvent.click(thumbsDown)
+    })
     expect(thumbsUp).toHaveAttribute('aria-pressed', 'false')
     expect(thumbsDown).toHaveAttribute('aria-pressed', 'true')
 
-    await userEvent.click(thumbsDown)
+    await act(async () => {
+      await userEvent.click(thumbsDown)
+    })
     expect(thumbsDown).toHaveAttribute('aria-pressed', 'false')
   })
 })
