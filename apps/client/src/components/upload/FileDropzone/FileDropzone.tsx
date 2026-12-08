@@ -7,8 +7,8 @@ import toast from 'react-hot-toast'
 
 const acceptedTypes = {
   'application/pdf': ['.pdf'],
-  'audio/*': ['.mp3', '.wav', '.m4a'],
-  'video/*': ['.mp4', '.mov'],
+  'audio/*': ['.mp3', '.wav', '.m4a', '.ogg', '.flac'],
+  'video/*': ['.mp4', '.mov', '.webm', '.mkv'],
 }
 
 interface FileDropzoneProps {
@@ -65,7 +65,7 @@ export default function FileDropzone({ onFilesDrop }: FileDropzoneProps) {
           {isDragActive ? 'Drop files here' : 'Drop files here or click to browse'}
         </h3>
         <p className="text-sm mb-6" style={{ color: '#8A8A7A' }}>
-          Support for PDF, MP3, MP4, WAV, MOV, M4A
+          PDF, MP3, WAV, M4A, OGG, FLAC, MP4, MOV, WEBM, MKV
         </p>
 
         <div className="flex items-center justify-center gap-4">

@@ -99,7 +99,7 @@ export default function FilesPage() {
       >
         <Card
           hover
-          className={cn('p-5 relative overflow-hidden', hoveredFile === file.id && 'ring-2 ring-primary/20')}
+          className={cn('group p-5 relative overflow-hidden', hoveredFile === file.id && 'ring-2 ring-primary/20')}
         >
           <div className="flex items-start justify-between mb-4">
             <div className={cn('w-12 h-12 rounded-xl flex items-center justify-center', colors.bg)}>
@@ -113,15 +113,9 @@ export default function FilesPage() {
           <p className="text-xs mb-3" style={{ color: '#8A8A7A' }}>
             {formatFileSize(file.size_bytes)} • {format(new Date(file.created_at), 'MMM d, yyyy')}
           </p>
-          <AnimatePresence>
-            {hoveredFile === file.id && (
-              <motion.div
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: 10 }}
-                className="flex items-center gap-2 mt-3 pt-3"
-                style={{ borderTop: '1px solid rgba(255,255,255,0.06)' }}
-              >
+          <div
+            className="mt-3 flex items-center gap-2 border-t border-white/[0.06] pt-3 opacity-100 transition-opacity sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100"
+          >
                 <button
                   onClick={() => handleChat(file.id)}
                   className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium transition-colors focus-ring"
@@ -145,9 +139,7 @@ export default function FilesPage() {
                 >
                   <Trash2 className="w-4 h-4" />
                 </button>
-              </motion.div>
-            )}
-          </AnimatePresence>
+          </div>
         </Card>
       </motion.div>
     )
