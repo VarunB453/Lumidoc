@@ -9,15 +9,11 @@ services:
     image: ${REGISTRY}/lumidoc/server:staging
     restart: unless-stopped
     environment:
-      - ENVIRONMENT=staging
-      - DEBUG=false
+      APP_ENV: staging
+      DEBUG: "false"
 
   celery:
     image: ${REGISTRY}/lumidoc/celery:staging
     restart: unless-stopped
     environment:
-      - ENVIRONMENT=staging
-
-  nginx:
-    image: ${REGISTRY}/lumidoc/nginx:staging
-    restart: unless-stopped
+      APP_ENV: staging

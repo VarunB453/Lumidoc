@@ -5,10 +5,6 @@ services:
     build:
       context: ../../..
       dockerfile: infrastructure/docker/client.Dockerfile
-    ports:
-      - "80:80"
-    depends_on:
-      - server
     networks:
       - app-network
 
@@ -16,15 +12,37 @@ services:
     build:
       context: ../../..
       dockerfile: infrastructure/docker/server.Dockerfile
-    ports:
-      - "8000:8000"
     env_file:
       - ../../../apps/server/.env
+    environment:
+      APP_ENV: ${APP_ENV:-development}
+      DEBUG: ${DEBUG:-true}
+      MONGODB_URL: mongodb://mongodb:27017
+      REDIS_URL: redis://redis:6379/0
+      CELERY_BROKER_URL: redis://redis:6379/3
+      CELERY_RESULT_BACKEND: redis://redis:6379/4
+    volumes:
+      - storage_data:/app/storage
+      - keys_data:/app/keys
+    expose:
+      - "8000"
     depends_on:
-      - postgres
-      - redis
+      mongodb:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
     networks:
       - app-network
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/health', timeout=3)
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
 
   celery:
     build:
@@ -32,50 +50,68 @@ services:
       dockerfile: infrastructure/docker/celery.Dockerfile
     env_file:
       - ../../../apps/server/.env
+    environment:
+      APP_ENV: ${APP_ENV:-production}
+      MONGODB_URL: mongodb://mongodb:27017
+      REDIS_URL: redis://redis:6379/0
+      CELERY_BROKER_URL: redis://redis:6379/3
+      CELERY_RESULT_BACKEND: redis://redis:6379/4
+    volumes:
+      - storage_data:/app/storage
+      - keys_data:/app/keys
     depends_on:
-      - redis
-      - postgres
+      mongodb:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
     networks:
       - app-network
 
-  postgres:
-    image: postgres:15-alpine
-    environment:
-      POSTGRES_USER: ${POSTGRES_USER:-lumidoc}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-password}
-      POSTGRES_DB: ${POSTGRES_DB:-lumidoc_db}
+  mongodb:
+    image: mongo:7
     volumes:
-      - postgres_data:/var/lib/postgresql/data
-    ports:
-      - "5432:5432"
+      - mongo_data:/data/db
     networks:
       - app-network
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.runCommand({ ping: 1 }).ok"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
 
   redis:
     image: redis:7-alpine
-    ports:
-      - "6379:6379"
+    command: redis-server --appendonly yes
     volumes:
       - redis_data:/data
     networks:
       - app-network
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
 
   nginx:
     build:
       context: ../../..
       dockerfile: infrastructure/docker/nginx.Dockerfile
     ports:
-      - "443:443"
       - "80:80"
     depends_on:
-      - client
-      - server
+      client:
+        condition: service_started
+      server:
+        condition: service_healthy
     networks:
       - app-network
 
 volumes:
-  postgres_data:
+  mongo_data:
   redis_data:
+  storage_data:
+  keys_data:
 
 networks:
   app-network:

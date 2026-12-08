@@ -9,8 +9,9 @@ services:
     volumes:
       - ../../../apps/server:/app
     environment:
-      - DEBUG=true
-      - RELOAD=true
+      APP_ENV: development
+      DEBUG: "true"
+      RELOAD: "true"
     ports:
       - "8000:8000"
 
@@ -21,15 +22,20 @@ services:
     volumes:
       - ../../../apps/server:/app
     environment:
-      - DEBUG=true
+      APP_ENV: development
+      DEBUG: "true"
 
-  postgres:
+  mongodb:
     ports:
-      - "5432:5432"
+      - "27017:27017"
 
   redis:
     ports:
       - "6379:6379"
+
+  nginx:
+    profiles:
+      - edge
 
   mailhog:
     image: mailhog/mailhog
