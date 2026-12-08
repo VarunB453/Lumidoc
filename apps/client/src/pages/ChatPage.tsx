@@ -6,6 +6,9 @@ import {
   Sparkles,
   MoreVertical,
   Loader2,
+  Pencil,
+  Star,
+  Check,
 } from 'lucide-react'
 import { useStore } from '@/store'
 import MainLayout from '@/components/layout/MainLayout'
@@ -41,11 +44,17 @@ export default function ChatPage() {
   } = useStore()
   const [messages, setMessages] = useState<Message[]>([])
   const [isLoading, setIsLoading] = useState(true)
+  const [loadError, setLoadError] = useState<string | null>(null)
+  const [loadAttempt, setLoadAttempt] = useState(0)
   const [isStreaming, setIsStreaming] = useState(false)
   const [openPanel, setOpenPanel] = useState<ChatPanel>(null)
   const [draftFromTranslate, setDraftFromTranslate] = useState<string>('')
   const [selectedFileIds, setSelectedFileIds] = useState<string[]>([])
   const [retryRequest, setRetryRequest] = useState<{ content: string; attachmentIds?: string[] } | null>(null)
+  const [isRenaming, setIsRenaming] = useState(false)
+  const [renameTitle, setRenameTitle] = useState('')
+  const [isSavingTitle, setIsSavingTitle] = useState(false)
+  const [isUpdatingFavorite, setIsUpdatingFavorite] = useState(false)
   const messagesEndRef = useRef<HTMLDivElement>(null)
   const streamHandleRef = useRef<StreamHandle | null>(null)
   const conversation = conversations.find((c) => c.id === id)
@@ -55,25 +64,31 @@ export default function ChatPage() {
     if (!id) return
     setActiveConversation(id)
     setIsLoading(true)
+    setLoadError(null)
+    let cancelled = false
     Promise.all([
       chatApi.getConversation(id),
       chatApi.listMessages(id),
       loadFiles(),
     ])
       .then(([conv, list]) => {
+        if (cancelled) return
         upsertConversation(conv)
         setMessages(list)
         setSelectedFileIds(conv.file_ids || [])
       })
       .catch((err) => {
-        toast.error(extractError(err))
+        if (!cancelled) setLoadError(extractError(err))
       })
-      .finally(() => setIsLoading(false))
+      .finally(() => {
+        if (!cancelled) setIsLoading(false)
+      })
     return () => {
+      cancelled = true
       streamHandleRef.current?.close()
       streamHandleRef.current = null
     }
-  }, [id, setActiveConversation, upsertConversation, loadFiles])
+  }, [id, loadAttempt, setActiveConversation, upsertConversation, loadFiles])
 
   useEffect(() => {
     if (conversations.length === 0) loadConversations().catch(() => {})
@@ -251,6 +266,72 @@ export default function ChatPage() {
     }
   }
 
+  const handleRename = async (event: React.FormEvent) => {
+    event.preventDefault()
+    const title = renameTitle.trim()
+    if (!id || !title || !conversation || title === conversation.title) {
+      setIsRenaming(false)
+      return
+    }
+    setIsSavingTitle(true)
+    try {
+      await updateConversation(id, { title })
+      setIsRenaming(false)
+      toast.success('Conversation renamed')
+    } catch (err) {
+      toast.error(extractError(err))
+    } finally {
+      setIsSavingTitle(false)
+    }
+  }
+
+  const handleToggleFavorite = async () => {
+    if (!id || !conversation || isUpdatingFavorite) return
+    setIsUpdatingFavorite(true)
+    try {
+      const isFavorite = !conversation.is_favorite
+      await updateConversation(id, { is_favorite: isFavorite })
+      toast.success(isFavorite ? 'Added to favorites' : 'Removed from favorites')
+    } catch (err) {
+      toast.error(extractError(err))
+    } finally {
+      setIsUpdatingFavorite(false)
+    }
+  }
+
+  if (loadError && !isLoading) {
+    return (
+      <MainLayout>
+        <div className="flex items-center justify-center h-screen px-6">
+          <div className="text-center max-w-md">
+            <h2 className="text-xl font-semibold text-text-primary mb-2">
+              Unable to load this conversation
+            </h2>
+            <p className="text-sm text-text-muted mb-5">{loadError}</p>
+            <div className="flex items-center justify-center gap-4">
+              <button
+                onClick={() => {
+                  setIsLoading(true)
+                  setLoadError(null)
+                  setLoadAttempt((attempt) => attempt + 1)
+                }}
+                className="text-primary hover:underline"
+              >
+                Try again
+              </button>
+              <button
+                onClick={() => navigate('/dashboard')}
+                className="text-text-muted hover:text-text-primary"
+              >
+                Back to dashboard
+              </button>
+            </div>
+          </div>
+        </div>
+      </MainLayout>
+    )
+  }
+
   if (!id || (!conversation && !isLoading)) {
     return (
       <MainLayout>
@@ -277,9 +358,61 @@ export default function ChatPage() {
             <Sparkles className="w-5 h-5" style={{ color: '#E8622A' }} />
           </div>
           <div>
-            <h2 className="font-semibold" style={{ color: '#F2F0E8' }}>
-              {conversation?.title || 'Conversation'}
-            </h2>
+            {isRenaming ? (
+              <form onSubmit={handleRename} className="flex items-center gap-1">
+                <input
+                  autoFocus
+                  value={renameTitle}
+                  onChange={(event) => setRenameTitle(event.target.value)}
+                  maxLength={200}
+                  aria-label="Conversation title"
+                  className="w-48 rounded-md bg-white/5 px-2 py-1 text-sm text-text-primary outline-none focus:ring-1 focus:ring-primary"
+                />
+                <button
+                  type="submit"
+                  disabled={isSavingTitle || !renameTitle.trim()}
+                  className="w-7 h-7 rounded-lg flex items-center justify-center text-primary hover:bg-white/5 disabled:opacity-40"
+                  aria-label="Save conversation title"
+                >
+                  {isSavingTitle ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setIsRenaming(false)}
+                  disabled={isSavingTitle}
+                  className="w-7 h-7 rounded-lg flex items-center justify-center text-text-muted hover:bg-white/5"
+                  aria-label="Cancel renaming"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </form>
+            ) : (
+              <div className="flex items-center gap-1">
+                <h2 className="font-semibold" style={{ color: '#F2F0E8' }}>
+                  {conversation?.title || 'Conversation'}
+                </h2>
+                <button
+                  onClick={() => {
+                    setRenameTitle(conversation?.title || '')
+                    setIsRenaming(true)
+                  }}
+                  className="w-7 h-7 rounded-lg flex items-center justify-center text-text-muted hover:text-text-primary hover:bg-white/5"
+                  aria-label="Rename conversation"
+                >
+                  <Pencil className="w-3.5 h-3.5" />
+                </button>
+                <button
+                  onClick={handleToggleFavorite}
+                  disabled={isUpdatingFavorite}
+                  className="w-7 h-7 rounded-lg flex items-center justify-center hover:bg-white/5 disabled:opacity-50"
+                  style={{ color: conversation?.is_favorite ? '#E8622A' : '#8A8A7A' }}
+                  aria-label={conversation?.is_favorite ? 'Remove from favorites' : 'Add to favorites'}
+                  aria-pressed={conversation?.is_favorite ?? false}
+                >
+                  <Star className="w-4 h-4" fill={conversation?.is_favorite ? 'currentColor' : 'none'} />
+                </button>
+              </div>
+            )}
             <p className="text-xs" style={{ color: '#8A8A7A' }}>
               {(conversation?.message_count ?? messages.length)} messages
               {isStreaming && (
