@@ -30,6 +30,19 @@ import toast from 'react-hot-toast'
 const TEMP_USER_PREFIX = 'temp-user-'
 const TEMP_AI_PREFIX = 'temp-ai-'
 
+function isHttpNotFound(error: unknown): boolean {
+  if (typeof error !== 'object' || error === null || !('response' in error)) {
+    return false
+  }
+  const response = error.response
+  return (
+    typeof response === 'object' &&
+    response !== null &&
+    'status' in response &&
+    response.status === 404
+  )
+}
+
 export default function ChatPage() {
   const { id } = useParams<{ id: string }>()
   const navigate = useNavigate()
@@ -45,6 +58,7 @@ export default function ChatPage() {
   const [messages, setMessages] = useState<Message[]>([])
   const [isLoading, setIsLoading] = useState(true)
   const [loadError, setLoadError] = useState<string | null>(null)
+  const [conversationNotFound, setConversationNotFound] = useState(false)
   const [loadAttempt, setLoadAttempt] = useState(0)
   const [isStreaming, setIsStreaming] = useState(false)
   const [openPanel, setOpenPanel] = useState<ChatPanel>(null)
@@ -65,6 +79,7 @@ export default function ChatPage() {
     setActiveConversation(id)
     setIsLoading(true)
     setLoadError(null)
+    setConversationNotFound(false)
     let cancelled = false
     Promise.all([
       chatApi.getConversation(id),
@@ -78,7 +93,10 @@ export default function ChatPage() {
         setSelectedFileIds(conv.file_ids || [])
       })
       .catch((err) => {
-        if (!cancelled) setLoadError(extractError(err))
+        if (!cancelled) {
+          setLoadError(extractError(err))
+          setConversationNotFound(isHttpNotFound(err))
+        }
       })
       .finally(() => {
         if (!cancelled) setIsLoading(false)
@@ -299,26 +317,33 @@ export default function ChatPage() {
     }
   }
 
-  if (loadError && !isLoading) {
+  if ((loadError || conversationNotFound) && !isLoading) {
     return (
       <MainLayout>
         <div className="flex items-center justify-center h-screen px-6">
           <div className="text-center max-w-md">
             <h2 className="text-xl font-semibold text-text-primary mb-2">
-              Unable to load this conversation
+              {conversationNotFound ? 'Chat not found' : 'Unable to load this conversation'}
             </h2>
-            <p className="text-sm text-text-muted mb-5">{loadError}</p>
+            <p className="text-sm text-text-muted mb-5">
+              {conversationNotFound
+                ? 'This conversation may have been deleted or the link may be incorrect.'
+                : loadError}
+            </p>
             <div className="flex items-center justify-center gap-4">
-              <button
-                onClick={() => {
-                  setIsLoading(true)
-                  setLoadError(null)
-                  setLoadAttempt((attempt) => attempt + 1)
-                }}
-                className="text-primary hover:underline"
-              >
-                Try again
-              </button>
+              {!conversationNotFound && (
+                <button
+                  onClick={() => {
+                    setIsLoading(true)
+                    setLoadError(null)
+                    setConversationNotFound(false)
+                    setLoadAttempt((attempt) => attempt + 1)
+                  }}
+                  className="text-primary hover:underline"
+                >
+                  Try again
+                </button>
+              )}
               <button
                 onClick={() => navigate('/dashboard')}
                 className="text-text-muted hover:text-text-primary"
