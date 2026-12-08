@@ -87,6 +87,29 @@ async def test_stream_answer_missing_conv():
             break
 
 
+@pytest.mark.asyncio
+async def test_stream_answer_hides_upstream_error(monkeypatch):
+    async def failing_stream(_messages):
+        yield ""
+        raise RuntimeError("sensitive upstream diagnostic")
+
+    monkeypatch.setattr(
+        "app.services.chat.service.stream_chat_completion", failing_stream
+    )
+    conv = await chat_service.create_conversation("u_stream_error", "C", [])
+
+    events = [
+        event
+        async for event in chat_service.stream_answer(
+            conv["id"], "u_stream_error", "Hello?"
+        )
+    ]
+
+    error = next(event for event in events if event["event"] == "error")
+    assert error["data"]["message"] == "Unable to complete the chat response."
+    assert "sensitive upstream diagnostic" not in error["data"]["message"]
+
+
 def test_extract_timestamp_refs_mm_ss():
     refs = ChatService._extract_timestamp_refs("See at 02:30 and 01:15:45.")
     seconds = {r["seconds"] for r in refs}

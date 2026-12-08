@@ -156,7 +156,10 @@ class ChatService:
             return
         except Exception as e:
             logger.exception("stream_failed", error=str(e))
-            yield {"event": "error", "data": {"message": str(e)}}
+            yield {
+                "event": "error",
+                "data": {"message": "Unable to complete the chat response."},
+            }
             return
 
         ts_refs_meta = refs_to_meta(extract_timestamp_refs(full_text), file_ids)

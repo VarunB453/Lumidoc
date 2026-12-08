@@ -7,6 +7,7 @@ from collections.abc import AsyncIterator
 from fastapi import APIRouter, Depends, Query, status
 from sse_starlette.sse import EventSourceResponse
 
+from app.core.logging import get_logger
 from app.middleware.auth import get_current_user_id
 from app.schemas.chat import (
     ConversationCreate,
@@ -19,6 +20,7 @@ from app.schemas.common import MessageResponse
 from app.services.chat_service import chat_service
 
 router = APIRouter(prefix="/chat", tags=["chat"])
+logger = get_logger("chat_api")
 
 
 @router.post(
@@ -120,11 +122,12 @@ async def stream_message(
                     "data": json.dumps(chunk["data"], default=str),
                 }
         except Exception as e:
-            import traceback
-            traceback.print_exc()
+            logger.exception("chat_stream_failed", error=str(e))
             yield {
                 "event": "error",
-                "data": json.dumps({"message": f"Server error: {e}"}),
+                "data": json.dumps(
+                    {"message": "Unable to complete the chat response."}
+                ),
             }
 
     return EventSourceResponse(event_gen(), ping=15)
