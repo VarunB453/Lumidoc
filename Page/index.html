@@ -1,0 +1,972 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="Lumidoc helps you understand PDFs, recordings, and videos with summaries, timestamps, and source-grounded answers."
+    />
+    <title>Lumidoc — make sense of what you collect</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg: #080807;
+        --surface: #10100f;
+        --text: #f2f0e8;
+        --muted: #a4a196;
+        --faint: #69675e;
+        --line: rgba(255, 255, 255, 0.1);
+        --orange: #e8622a;
+        --orange-light: #f0845a;
+        font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+          sans-serif;
+        font-synthesis: none;
+        text-rendering: optimizeLegibility;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html {
+        scroll-behavior: smooth;
+      }
+
+      body {
+        margin: 0;
+        min-width: 320px;
+        background:
+          radial-gradient(ellipse at 82% 18%, rgba(232, 98, 42, 0.1), transparent 34rem),
+          var(--bg);
+        color: var(--text);
+      }
+
+      a {
+        color: inherit;
+        text-decoration: none;
+      }
+
+      .wrap {
+        width: min(1120px, calc(100% - 48px));
+        margin-inline: auto;
+      }
+
+      .topbar {
+        border-bottom: 1px solid var(--line);
+      }
+
+      nav {
+        min-height: 76px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+
+      .brand {
+        font-family: Georgia, "Times New Roman", serif;
+        font-size: 25px;
+        font-weight: 700;
+        letter-spacing: -1px;
+      }
+
+      .brand span,
+      .accent {
+        color: var(--orange-light);
+      }
+
+      .navlinks {
+        display: flex;
+        align-items: center;
+        gap: 27px;
+        color: var(--muted);
+        font-size: 13px;
+      }
+
+      .navlinks a:hover,
+      .text-link:hover {
+        color: var(--text);
+      }
+
+      .button {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 44px;
+        padding: 0 19px;
+        border: 1px solid transparent;
+        border-radius: 999px;
+        background: var(--orange);
+        color: white;
+        font-size: 13px;
+        font-weight: 650;
+        transition: background 160ms ease, transform 160ms ease;
+      }
+
+      .button:hover {
+        transform: translateY(-1px);
+        background: #f0733b;
+      }
+
+      .hero {
+        display: grid;
+        grid-template-columns: 1.05fr 0.95fr;
+        align-items: center;
+        gap: 72px;
+        padding-block: 100px 112px;
+      }
+
+      .eyebrow {
+        display: inline-flex;
+        align-items: center;
+        gap: 9px;
+        color: var(--orange-light);
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.18em;
+      }
+
+      .eyebrow::before {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--orange);
+        content: "";
+      }
+
+      h1,
+      h2 {
+        font-family: Georgia, "Times New Roman", serif;
+        font-weight: 400;
+        letter-spacing: -0.045em;
+      }
+
+      h1 {
+        max-width: 660px;
+        margin: 24px 0 20px;
+        font-size: clamp(58px, 8vw, 94px);
+        line-height: 0.96;
+      }
+
+      .intro {
+        max-width: 520px;
+        color: var(--muted);
+        font-size: 16px;
+        line-height: 1.8;
+      }
+
+      .hero-actions {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 24px;
+        margin-top: 30px;
+      }
+
+      .text-link {
+        color: var(--muted);
+        font-size: 13px;
+        transition: color 160ms ease;
+      }
+
+      .proof {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 19px;
+        margin-top: 34px;
+        color: var(--faint);
+        font-size: 11px;
+      }
+
+      .proof span::before {
+        margin-right: 7px;
+        color: var(--orange-light);
+        content: "✓";
+      }
+
+      .preview {
+        position: relative;
+        overflow: hidden;
+        border: 1px solid var(--line);
+        border-radius: 17px;
+        background: linear-gradient(145deg, #151513, #0d0d0c 72%);
+        box-shadow: 0 30px 90px rgba(0, 0, 0, 0.5);
+      }
+
+      .preview-head,
+      .preview-foot {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 17px 19px;
+        border-bottom: 1px solid var(--line);
+        font-size: 12px;
+      }
+
+      .preview-head small {
+        margin-left: auto;
+        color: var(--faint);
+        font-family: monospace;
+        font-size: 9px;
+        letter-spacing: 0.1em;
+      }
+
+      .dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--orange);
+      }
+
+      .preview-body {
+        display: grid;
+        gap: 11px;
+        padding: 17px;
+      }
+
+      .answer,
+      .mini-card {
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 11px;
+        background: rgba(255, 255, 255, 0.025);
+      }
+
+      .answer {
+        padding: 17px;
+      }
+
+      .fileline {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+
+      .fileicon {
+        display: grid;
+        width: 35px;
+        height: 35px;
+        place-items: center;
+        border-radius: 9px;
+        background: rgba(232, 98, 42, 0.12);
+        color: var(--orange-light);
+        font-size: 15px;
+      }
+
+      .fileline strong {
+        display: block;
+        font-size: 12px;
+        font-weight: 600;
+      }
+
+      .fileline small,
+      .answer small {
+        display: block;
+        margin-top: 5px;
+        color: var(--faint);
+        font-size: 10px;
+      }
+
+      .status {
+        margin-left: auto;
+        color: #70d9bd;
+        font-size: 9px;
+        letter-spacing: 0.08em;
+      }
+
+      .response {
+        margin-top: 17px;
+        padding-left: 12px;
+        border-left: 1px solid var(--orange);
+        color: #dedbd1;
+        font-size: 11px;
+        line-height: 1.7;
+      }
+
+      .response em {
+        display: block;
+        margin-bottom: 7px;
+        color: var(--muted);
+        font-style: normal;
+      }
+
+      .response small {
+        color: var(--orange-light);
+      }
+
+      .mini-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 11px;
+      }
+
+      .mini-card {
+        min-height: 91px;
+        padding: 14px;
+      }
+
+      .mini-card label {
+        color: var(--faint);
+        font-size: 9px;
+        letter-spacing: 0.1em;
+      }
+
+      .mini-card strong {
+        display: block;
+        margin-top: 13px;
+        font-size: 11px;
+        font-weight: 550;
+      }
+
+      .mini-card .time {
+        color: var(--orange-light);
+        font-family: monospace;
+        font-size: 10px;
+      }
+
+      .wave {
+        display: flex;
+        height: 24px;
+        align-items: center;
+        gap: 3px;
+        margin-top: 8px;
+      }
+
+      .wave i {
+        width: 3px;
+        border-radius: 4px;
+        background: var(--orange-light);
+        opacity: 0.7;
+      }
+
+      .wave i:nth-child(3n + 1) { height: 9px; }
+      .wave i:nth-child(3n + 2) { height: 18px; }
+      .wave i:nth-child(3n) { height: 13px; }
+
+      .preview-foot {
+        border-top: 1px solid var(--line);
+        border-bottom: 0;
+        color: var(--faint);
+      }
+
+      .preview-foot span {
+        color: var(--orange-light);
+      }
+
+      section.content-section {
+        border-top: 1px solid var(--line);
+        scroll-margin-top: 24px;
+      }
+
+      .section-inner {
+        padding-block: 83px 92px;
+      }
+
+      h2 {
+        margin: 14px 0 12px;
+        font-size: clamp(38px, 5vw, 55px);
+        line-height: 1.08;
+      }
+
+      .section-copy {
+        max-width: 560px;
+        margin: 0;
+        color: var(--muted);
+        font-size: 14px;
+        line-height: 1.75;
+      }
+
+      .features {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 13px;
+        margin-top: 39px;
+      }
+
+      .feature {
+        min-height: 220px;
+        padding: 22px;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        background: rgba(255, 255, 255, 0.018);
+        transition: border-color 160ms ease, background 160ms ease;
+      }
+
+      .feature:hover {
+        border-color: rgba(232, 98, 42, 0.38);
+        background: rgba(255, 255, 255, 0.03);
+      }
+
+      .feature-symbol {
+        display: grid;
+        width: 38px;
+        height: 38px;
+        place-items: center;
+        border: 1px solid rgba(232, 98, 42, 0.2);
+        border-radius: 10px;
+        color: var(--orange-light);
+        font-size: 16px;
+      }
+
+      .feature h3 {
+        margin: 25px 0 9px;
+        font-size: 14px;
+        font-weight: 600;
+      }
+
+      .feature p {
+        margin: 0;
+        color: var(--muted);
+        font-size: 12px;
+        line-height: 1.7;
+      }
+
+      .setup-section {
+        background: rgba(255, 255, 255, 0.012);
+      }
+
+      pre {
+        overflow-x: auto;
+        margin: 12px 0 0;
+        padding: 11px 13px;
+        border: 1px solid var(--line);
+        border-radius: 7px;
+        background: #080807;
+        color: #e2dfd5;
+        font: 11px/1.6 ui-monospace, SFMono-Regular, Menlo, monospace;
+      }
+
+      pre span {
+        color: var(--orange-light);
+      }
+
+      .note {
+        margin: 14px 0 0;
+        color: var(--faint);
+        font-size: 11px;
+        line-height: 1.7;
+      }
+
+      .note a {
+        color: var(--orange-light);
+        text-decoration: underline;
+        text-underline-offset: 3px;
+      }
+
+      .os-installer {
+        width: min(100%, 860px);
+        min-width: 0;
+        max-width: 100%;
+        margin-top: 34px;
+        overflow: hidden;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        background: #0d0d0c;
+      }
+
+      .os-picker {
+        position: relative;
+        display: grid;
+        width: 100%;
+        min-width: 0;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 4px;
+        padding: 4px;
+        border-bottom: 1px solid var(--line);
+        background: #090908;
+      }
+
+      .os-picker::before {
+        position: absolute;
+        inset: 4px auto 4px 4px;
+        width: calc((100% - 8px) / 3);
+        border: 1px solid rgba(232, 98, 42, 0.28);
+        border-radius: 8px;
+        background: linear-gradient(135deg, rgba(232, 98, 42, 0.2), rgba(232, 98, 42, 0.08));
+        content: "";
+        pointer-events: none;
+        transition: transform 240ms cubic-bezier(0.2, 0.8, 0.2, 1);
+      }
+
+      .os-picker[data-active="windows"]::before {
+        transform: translateX(100%);
+      }
+
+      .os-picker[data-active="linux"]::before {
+        transform: translateX(200%);
+      }
+
+      .os-tab {
+        position: relative;
+        z-index: 1;
+        min-width: 0;
+        min-height: 42px;
+        border: 0;
+        border-radius: 8px;
+        background: transparent;
+        color: var(--muted);
+        cursor: pointer;
+        font: inherit;
+        font-size: 12px;
+        transition: color 160ms ease;
+      }
+
+      .os-tab[aria-selected="true"] {
+        color: var(--text);
+      }
+
+      .os-tab:focus-visible {
+        outline: 2px solid var(--orange-light);
+        outline-offset: 2px;
+      }
+
+      .os-panel {
+        width: 100%;
+        min-width: 0;
+        padding: 23px;
+        animation: panel-in 220ms ease both;
+      }
+
+      .os-panel[hidden] {
+        display: none;
+      }
+
+      @keyframes panel-in {
+        from {
+          opacity: 0;
+          transform: translateY(5px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      .os-panel h3 {
+        margin: 0;
+        font-size: 14px;
+        font-weight: 600;
+      }
+
+      .os-panel p {
+        max-width: 700px;
+        margin: 8px 0 0;
+        color: var(--muted);
+        font-size: 11px;
+        line-height: 1.7;
+      }
+
+      .os-links {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 7px 13px;
+        margin-top: 12px;
+      }
+
+      .os-links a {
+        color: var(--orange-light);
+        font-size: 10px;
+        text-decoration: underline;
+        text-underline-offset: 3px;
+      }
+
+      .os-panel pre {
+        width: 100%;
+        max-width: 100%;
+        box-sizing: border-box;
+        margin-top: 17px;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+      }
+
+      footer {
+        border-top: 1px solid var(--line);
+      }
+
+      .footer-inner {
+        display: flex;
+        min-height: 78px;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        color: var(--faint);
+        font-size: 11px;
+      }
+
+      .footer-inner .brand {
+        color: var(--text);
+        font-size: 20px;
+      }
+
+      @media (max-width: 850px) {
+        .hero {
+          grid-template-columns: 1fr;
+          gap: 48px;
+          padding-block: 75px 82px;
+        }
+
+        .preview {
+          width: min(100%, 560px);
+        }
+
+        .features {
+          grid-template-columns: repeat(2, 1fr);
+        }
+
+      }
+
+      @media (max-width: 540px) {
+        .wrap {
+          width: min(100% - 34px, 1120px);
+        }
+
+        nav {
+          min-height: 67px;
+        }
+
+        .navlinks {
+          gap: 14px;
+          font-size: 11px;
+        }
+
+        .navlinks .setup-link {
+          display: none;
+        }
+
+        .hero {
+          padding-block: 62px 68px;
+        }
+
+        .intro {
+          font-size: 14px;
+        }
+
+        .features {
+          grid-template-columns: 1fr;
+        }
+
+        .os-panel {
+          padding: 17px;
+        }
+
+        .feature {
+          min-height: 0;
+        }
+
+        .section-inner {
+          padding-block: 64px;
+        }
+
+        .footer-inner {
+          flex-wrap: wrap;
+          padding-block: 18px;
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+          scroll-behavior: auto !important;
+          transition-duration: 0.01ms !important;
+        }
+
+        .os-panel {
+          animation: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="topbar">
+      <nav class="wrap" aria-label="Main navigation">
+        <a class="brand" href="#" aria-label="Lumidoc home">lumi<span>doc</span></a>
+        <div class="navlinks">
+          <a href="#features">Features</a>
+          <a class="setup-link" href="#local-setup">Local setup</a>
+        </div>
+      </nav>
+    </header>
+
+    <main>
+      <section class="wrap hero" aria-labelledby="hero-title">
+        <div>
+          <div class="eyebrow">YOUR KNOWLEDGE, IN ONE PLACE</div>
+          <h1 id="hero-title">Make sense of <span class="accent">what you</span> collect.</h1>
+          <p class="intro">
+            Lumidoc brings your PDFs, recordings, and videos together—so you can find answers,
+            follow the key moments, and get back to what matters.
+          </p>
+          <div class="hero-actions">
+            <a class="button" href="#features">Explore the features <span aria-hidden="true">→</span></a>
+            <a class="text-link" href="#local-setup">Run it locally ↓</a>
+          </div>
+          <div class="proof" aria-label="Supported capabilities">
+            <span>PDFs</span>
+            <span>Audio</span>
+            <span>Video</span>
+            <span>Source-grounded answers</span>
+          </div>
+        </div>
+
+        <div class="preview" aria-label="Example Lumidoc workspace preview">
+          <div class="preview-head">
+            <i class="dot" aria-hidden="true"></i>
+            Your knowledge library
+            <small>LUMIDOC / 01</small>
+          </div>
+          <div class="preview-body">
+            <article class="answer">
+              <div class="fileline">
+                <span class="fileicon" aria-hidden="true">▤</span>
+                <div>
+                  <strong>Project research.pdf</strong>
+                  <small>Document · Ready to explore</small>
+                </div>
+                <span class="status">READY</span>
+              </div>
+              <div class="response">
+                <em>“What are the main findings in this document?”</em>
+                Here are the key findings, with references to the original source.
+                <small>Source · Project research.pdf</small>
+              </div>
+            </article>
+            <div class="mini-row">
+              <div class="mini-card">
+                <label>TRANSCRIPT</label>
+                <div class="wave" aria-hidden="true">
+                  <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+                  <i></i><i></i><i></i><i></i>
+                </div>
+              </div>
+              <div class="mini-card">
+                <label>KEY MOMENT</label>
+                <strong>Research overview</strong>
+                <strong class="time">04:32</strong>
+              </div>
+            </div>
+          </div>
+          <div class="preview-foot"><span aria-hidden="true">✳</span> Ask a question about your sources…</div>
+        </div>
+      </section>
+
+      <section class="content-section" id="features">
+        <div class="wrap section-inner">
+          <div class="eyebrow">ONE WORKSPACE</div>
+          <h2>From raw files to useful insight.</h2>
+          <p class="section-copy">
+            Bring your source material together, then explore it in the way that works for you.
+          </p>
+          <div class="features">
+            <article class="feature">
+              <div class="feature-symbol" aria-hidden="true">▤</div>
+              <h3>Understand your documents</h3>
+              <p>Upload PDFs and explore extracted content in a searchable file library.</p>
+            </article>
+            <article class="feature">
+              <div class="feature-symbol" aria-hidden="true">≋</div>
+              <h3>Make recordings useful</h3>
+              <p>Transcribe audio, create concise summaries, and revisit topic timestamps.</p>
+            </article>
+            <article class="feature">
+              <div class="feature-symbol" aria-hidden="true">▷</div>
+              <h3>Keep up with video</h3>
+              <p>Process video with transcripts and timestamps for the moments that matter.</p>
+            </article>
+            <article class="feature">
+              <div class="feature-symbol" aria-hidden="true">✳</div>
+              <h3>Ask questions across your files</h3>
+              <p>Chat with your uploaded content and get answers grounded in relevant sources.</p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section class="content-section setup-section" id="local-setup">
+        <div class="wrap section-inner">
+          <div>
+            <div class="eyebrow">FOR LOCAL USERS</div>
+            <h2>Run Lumidoc on your machine.</h2>
+            <p class="section-copy">
+              Choose your operating system to see the prerequisites and installation commands for
+              Lumidoc.
+            </p>
+          </div>
+          <div class="os-installer">
+            <div class="os-picker" role="tablist" aria-label="Choose your operating system" data-active="macos">
+              <button
+                class="os-tab"
+                id="tab-macos"
+                type="button"
+                role="tab"
+                aria-selected="true"
+                aria-controls="panel-macos"
+                tabindex="0"
+                data-os="macos"
+              >macOS</button>
+              <button
+                class="os-tab"
+                id="tab-windows"
+                type="button"
+                role="tab"
+                aria-selected="false"
+                aria-controls="panel-windows"
+                tabindex="-1"
+                data-os="windows"
+              >Windows</button>
+              <button
+                class="os-tab"
+                id="tab-linux"
+                type="button"
+                role="tab"
+                aria-selected="false"
+                aria-controls="panel-linux"
+                tabindex="-1"
+                data-os="linux"
+              >Linux</button>
+            </div>
+            <section
+              class="os-panel"
+              id="panel-macos"
+              role="tabpanel"
+              aria-labelledby="tab-macos"
+              tabindex="0"
+            >
+              <h3>Install Lumidoc on macOS</h3>
+              <p>
+                Install Homebrew if needed. These commands install Git, Node.js, Python, and Docker
+                Desktop, then bootstrap and start Lumidoc. Keep Docker Desktop running.
+              </p>
+              <div class="os-links">
+                <a href="https://brew.sh/" target="_blank" rel="noreferrer">Homebrew</a>
+                <a href="https://www.docker.com/products/docker-desktop/" target="_blank" rel="noreferrer">Docker Desktop</a>
+              </div>
+              <pre><code>brew install git node python
+brew install --cask docker
+open -a Docker
+
+git clone https://github.com/VarunB453/Lumidoc.git
+cd Lumidoc
+bash scripts/bootstrap.sh
+docker compose up -d --build</code></pre>
+            </section>
+            <section
+              class="os-panel"
+              id="panel-windows"
+              role="tabpanel"
+              aria-labelledby="tab-windows"
+              tabindex="0"
+              hidden
+            >
+              <h3>Install Lumidoc on Windows with WSL2</h3>
+              <p>
+                Run the first command in PowerShell as Administrator. Finish the Ubuntu setup,
+                install Node.js 20+ and Python 3.11+ inside WSL, and enable WSL integration in
+                Docker Desktop. Run the remaining commands in the Ubuntu terminal.
+              </p>
+              <div class="os-links">
+                <a href="https://learn.microsoft.com/windows/wsl/install" target="_blank" rel="noreferrer">WSL2 installation</a>
+                <a href="https://docs.docker.com/desktop/features/wsl/" target="_blank" rel="noreferrer">Docker WSL integration</a>
+                <a href="https://learn.microsoft.com/windows/dev-environment/javascript/nodejs-on-windows" target="_blank" rel="noreferrer">Node.js in WSL</a>
+              </div>
+              <pre><code># PowerShell (Administrator)
+wsl --install -d Ubuntu
+
+# In the Ubuntu / WSL terminal
+sudo apt update
+sudo apt install -y git make python3 python3-venv python3-pip
+node --version
+python3 --version
+
+git clone https://github.com/VarunB453/Lumidoc.git
+cd Lumidoc
+bash scripts/bootstrap.sh
+docker compose up -d --build</code></pre>
+            </section>
+            <section
+              class="os-panel"
+              id="panel-linux"
+              role="tabpanel"
+              aria-labelledby="tab-linux"
+              tabindex="0"
+              hidden
+            >
+              <h3>Install Lumidoc on Linux</h3>
+              <p>
+                The package commands below are for Ubuntu/Debian. Ensure Node.js 20+, Python 3.11+,
+                and Docker Engine with the Compose v2 plugin are installed, then start Docker.
+              </p>
+              <div class="os-links">
+                <a href="https://nodejs.org/en/download" target="_blank" rel="noreferrer">Node.js</a>
+                <a href="https://www.python.org/downloads/" target="_blank" rel="noreferrer">Python</a>
+                <a href="https://docs.docker.com/engine/install/" target="_blank" rel="noreferrer">Docker Engine</a>
+              </div>
+              <pre><code># Ubuntu / Debian prerequisites
+sudo apt update
+sudo apt install -y git make python3 python3-venv python3-pip
+
+# Start Docker (may require sudo or group setup)
+sudo systemctl enable --now docker
+node --version
+python3 --version
+docker compose version
+
+git clone https://github.com/VarunB453/Lumidoc.git
+cd Lumidoc
+bash scripts/bootstrap.sh
+docker compose up -d --build</code></pre>
+            </section>
+          </div>
+          <p class="note">
+            Add your AI provider keys to <code>apps/server/.env</code> to use chat and
+            transcription. See the <a href="https://github.com/VarunB453/Lumidoc#environment-setup">full setup guide</a>
+            for environment and configuration details.
+          </p>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <div class="wrap footer-inner">
+        <a class="brand" href="#" aria-label="Lumidoc home">lumi<span>doc</span></a>
+        <span>Make your documents and media easier to understand.</span>
+        <a class="text-link" href="https://github.com/VarunB453/Lumidoc">View project on GitHub →</a>
+      </div>
+    </footer>
+    <script>
+      const osPicker = document.querySelector('.os-picker')
+      const osTabs = Array.from(osPicker.querySelectorAll('[role="tab"]'))
+      const osPanels = Array.from(document.querySelectorAll('[role="tabpanel"]'))
+
+      function selectOS(tab, focus = false) {
+        const selectedOS = tab.dataset.os
+        osPicker.dataset.active = selectedOS
+        osTabs.forEach((item) => {
+          const selected = item === tab
+          item.setAttribute('aria-selected', String(selected))
+          item.tabIndex = selected ? 0 : -1
+        })
+        osPanels.forEach((panel) => {
+          panel.hidden = panel.id !== tab.getAttribute('aria-controls')
+        })
+        if (focus) tab.focus()
+      }
+
+      osTabs.forEach((tab) => {
+        tab.addEventListener('click', () => selectOS(tab))
+      })
+
+      osPicker.addEventListener('keydown', (event) => {
+        const currentIndex = osTabs.findIndex((tab) => tab.getAttribute('aria-selected') === 'true')
+        let nextIndex = currentIndex
+        if (event.key === 'ArrowRight') nextIndex = (currentIndex + 1) % osTabs.length
+        else if (event.key === 'ArrowLeft') nextIndex = (currentIndex - 1 + osTabs.length) % osTabs.length
+        else if (event.key === 'Home') nextIndex = 0
+        else if (event.key === 'End') nextIndex = osTabs.length - 1
+        else return
+        event.preventDefault()
+        selectOS(osTabs[nextIndex], true)
+      })
+    </script>
+  </body>
+</html>

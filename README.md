@@ -287,6 +287,9 @@ From the repository root:
 docker compose up -d --build
 ```
 
+The standalone product landing page is [Page/index.html](Page/index.html). Open it directly in a
+browser to view the overview and local installation steps without starting the app.
+
 This starts:
 
 - Frontend/Nginx at `http://localhost`
