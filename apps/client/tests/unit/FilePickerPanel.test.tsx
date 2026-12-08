@@ -38,7 +38,7 @@ vi.mock('@/store', () => ({
 describe('FilePickerPanel', () => {
   it('shows processing and failed files instead of an empty-library state', () => {
     render(
-      <MemoryRouter>
+      <MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
         <FilePickerPanel
           selectedIds={[]}
           onToggle={vi.fn()}
