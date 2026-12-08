@@ -201,6 +201,7 @@ export default function ChatInput({
             onChange={handleInput}
             onKeyDown={handleKeyDown}
             placeholder="Ask me anything..."
+            aria-label="Message input"
             rows={1}
             className={cn(
               'flex-1 bg-transparent border-0 resize-none py-3 px-2',

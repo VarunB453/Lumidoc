@@ -78,4 +78,22 @@ describe('ChatMessage actions', () => {
 
     expect(onRetry).toHaveBeenCalledTimes(1)
   })
+
+  it('shows timestamp references as non-interactive when playback is unavailable', () => {
+    render(
+      <ChatMessage
+        message={{
+          ...message,
+          timestamp_refs: [
+            { file_id: 'audio-1', start_time: 65, end_time: 80 },
+          ],
+        }}
+        index={0}
+      />,
+    )
+
+    expect(screen.getByText('1:05')).toBeInTheDocument()
+    expect(screen.getByText('Playback is unavailable for this timestamp.')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /1:05/ })).not.toBeInTheDocument()
+  })
 })

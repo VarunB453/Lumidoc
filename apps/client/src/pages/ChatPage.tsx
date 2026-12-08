@@ -550,7 +550,7 @@ export default function ChatPage() {
                 key={message.id}
                 message={message}
                 index={index}
-                onTimestampClick={handleTimestampClick}
+                onTimestampClick={playableFile && mediaUrl ? handleTimestampClick : undefined}
                 onRetry={
                   message.error && retryRequest
                     ? () => handleSend(retryRequest.content, retryRequest.attachmentIds)

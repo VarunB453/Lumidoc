@@ -363,22 +363,38 @@ export default function ChatMessage({ message, index, onTimestampClick, onRetry 
             {!isUser && message.timestamp_refs && message.timestamp_refs.length > 0 && (
               <div className="mt-3 flex flex-wrap gap-2">
                 {message.timestamp_refs.map((ts, i) => (
-                  <button
-                    key={i}
-                    onClick={() => onTimestampClick?.(ts)}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium transition-all hover:scale-105 focus-ring font-mono"
-                    style={{
+                  (() => {
+                    const label = `${Math.floor(ts.start_time / 60)}:${String(Math.floor(ts.start_time % 60)).padStart(2, '0')}`
+                    const className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium font-mono'
+                    const style = {
                       background: 'rgba(232, 98, 42, 0.1)',
                       color: '#F0845A',
                       border: '1px solid rgba(232, 98, 42, 0.2)',
-                    }}
-                  >
-                    <Play className="w-3 h-3" />
-                    {Math.floor(ts.start_time / 60)}:
-                    {String(Math.floor(ts.start_time % 60)).padStart(2, '0')}
-                  </button>
+                    }
+
+                    return onTimestampClick ? (
+                      <button
+                        key={i}
+                        onClick={() => onTimestampClick(ts)}
+                        className={`${className} transition-all hover:scale-105 focus-ring`}
+                        style={style}
+                      >
+                        <Play className="w-3 h-3" />
+                        {label}
+                      </button>
+                    ) : (
+                      <span key={i} className={className} style={style}>
+                        {label}
+                      </span>
+                    )
+                  })()
                 ))}
               </div>
+              {!onTimestampClick && (
+                <p className="mt-2 text-xs text-text-muted">
+                  Playback is unavailable for this timestamp.
+                </p>
+              )}
             )}
 
             {message.error && onRetry && (

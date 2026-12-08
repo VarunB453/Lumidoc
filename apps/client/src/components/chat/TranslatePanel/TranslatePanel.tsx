@@ -45,6 +45,18 @@ export default function TranslatePanel({ onClose, onUseInChat }: Props) {
     }
   }
 
+  const handleCopy = async () => {
+    try {
+      if (!navigator.clipboard?.writeText) {
+        throw new Error('Clipboard access is unavailable')
+      }
+      await navigator.clipboard.writeText(translated)
+      toast.success('Copied')
+    } catch {
+      toast.error('Unable to copy translation')
+    }
+  }
+
   return (
     <motion.div
       initial={{ opacity: 0, y: 10 }}
@@ -100,10 +112,7 @@ export default function TranslatePanel({ onClose, onUseInChat }: Props) {
           <p className="whitespace-pre-wrap">{translated}</p>
           <div className="flex items-center justify-end gap-2 mt-2">
             <button
-              onClick={() => {
-                navigator.clipboard.writeText(translated)
-                toast.success('Copied')
-              }}
+              onClick={handleCopy}
               className="inline-flex items-center gap-1 text-xs text-text-muted hover:text-primary"
             >
               <Copy className="w-3.5 h-3.5" /> Copy
