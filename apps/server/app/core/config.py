@@ -145,6 +145,39 @@ class Settings(BaseSettings):
     def is_test(self) -> bool:
         return self.APP_ENV == "test"
 
+    def validate_production_security(self) -> None:
+        """Fail fast when security-critical production settings are unsafe."""
+        if not self.is_production:
+            return
+
+        insecure_secrets = {
+            "",
+            "change-me",
+            "please-change-me",
+            "please-change-me-to-a-strong-random-string",
+        }
+        if self.SECRET_KEY.strip() in insecure_secrets or len(self.SECRET_KEY.strip()) < 32:
+            raise RuntimeError(
+                "SECRET_KEY must be set to a random value of at least 32 characters in production."
+            )
+
+    def oauth_frontend_redirect(self) -> str:
+        """Return an OAuth redirect target only when it matches a configured frontend origin."""
+        target = self.GOOGLE_FRONTEND_REDIRECT or self.FRONTEND_ORIGIN
+        target_url = urlparse(target)
+        if target_url.scheme not in {"http", "https"} or not target_url.netloc:
+            raise RuntimeError("OAuth frontend redirect must be an absolute HTTP(S) URL.")
+
+        allowed_origins = set(self.cors_origins)
+        target_origin = f"{target_url.scheme}://{target_url.netloc}"
+        if target_origin not in allowed_origins:
+            raise RuntimeError(
+                "OAuth frontend redirect origin must match FRONTEND_ORIGIN."
+            )
+        if self.is_production and target_url.scheme != "https":
+            raise RuntimeError("OAuth frontend redirects must use HTTPS in production.")
+        return target
+
     def load_jwt_keys(self) -> tuple[str, str]:
         """Load private + public PEM keys from disk (lazy)."""
         priv = Path(self.JWT_PRIVATE_KEY_PATH)

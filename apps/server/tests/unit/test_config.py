@@ -1,6 +1,8 @@
 """Unit tests for Settings + ephemeral key generation."""
 from __future__ import annotations
 
+import pytest
+
 from app.core.config import Settings, get_settings, settings
 
 
@@ -40,3 +42,36 @@ def test_load_jwt_keys_returns_strings():
 
 def test_is_test_flag():
     assert Settings(APP_ENV="test").is_test is True
+
+
+def test_production_settings_reject_insecure_secret():
+    s = Settings(APP_ENV="production", SECRET_KEY="change-me")
+
+    with pytest.raises(RuntimeError, match="SECRET_KEY"):
+        s.validate_production_security()
+
+
+def test_production_settings_accept_strong_secret():
+    s = Settings(APP_ENV="production", SECRET_KEY="x" * 32)
+    s.validate_production_security()
+
+
+def test_oauth_redirect_requires_matching_origin():
+    s = Settings(
+        APP_ENV="production",
+        FRONTEND_ORIGIN="https://app.example.com",
+        GOOGLE_FRONTEND_REDIRECT="https://evil.example.com/callback",
+    )
+
+    with pytest.raises(RuntimeError, match="origin"):
+        s.oauth_frontend_redirect()
+
+
+def test_oauth_redirect_accepts_configured_https_origin():
+    s = Settings(
+        APP_ENV="production",
+        FRONTEND_ORIGIN="https://app.example.com",
+        GOOGLE_FRONTEND_REDIRECT="https://app.example.com/auth/callback",
+    )
+
+    assert s.oauth_frontend_redirect().endswith("/auth/callback")

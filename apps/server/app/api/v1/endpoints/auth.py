@@ -75,7 +75,10 @@ async def google_callback(request: Request):
 
     from app.core.config import settings as _settings
 
-    target = _settings.GOOGLE_FRONTEND_REDIRECT or _settings.FRONTEND_ORIGIN
+    try:
+        target = _settings.oauth_frontend_redirect()
+    except RuntimeError as e:
+        raise ExternalServiceError(str(e)) from e
     fragment = urlencode(
         {
             "access_token": tokens.access_token,
