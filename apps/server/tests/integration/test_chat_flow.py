@@ -97,6 +97,20 @@ async def test_message_feedback_is_persisted_and_can_be_removed(client, auth_hea
     messages = await client.get(
         f"/api/v1/chat/conversations/{conv_id}/messages", headers=headers
     )
+    user_message_id = next(
+        item["id"] for item in messages.json() if item["role"] == "user"
+    )
+    user_feedback = await client.put(
+        f"/api/v1/chat/conversations/{conv_id}/messages/"
+        f"{user_message_id}/feedback",
+        headers=headers,
+        json={"feedback": "up"},
+    )
+    assert user_feedback.status_code == 404
+
+    messages = await client.get(
+        f"/api/v1/chat/conversations/{conv_id}/messages", headers=headers
+    )
     assert next(item for item in messages.json() if item["id"] == message_id)[
         "feedback"
     ] == "up"

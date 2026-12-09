@@ -66,6 +66,11 @@ def test_refs_to_meta_leaves_ambiguous_source_unlinked():
     assert meta[0]["file_id"] == ""
 
 
+def test_refs_to_meta_keeps_single_file_fallback():
+    meta = retrieval.refs_to_meta([{"seconds": 5.0}], ["fileA"])
+    assert meta[0]["file_id"] == "fileA"
+
+
 def test_refs_to_meta_empty_file_ids():
     meta = retrieval.refs_to_meta([{"seconds": 5.0}], [])
     assert meta[0]["file_id"] == ""
