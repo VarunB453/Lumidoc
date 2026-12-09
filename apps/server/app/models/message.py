@@ -4,6 +4,8 @@ from __future__ import annotations
 from datetime import UTC, datetime
 from typing import Any
 
+from bson import ObjectId
+
 from app.db.mongodb import get_messages
 
 
@@ -31,6 +33,27 @@ class MessageModel:
     async def insert(doc: dict[str, Any]) -> str:
         result = await get_messages().insert_one(doc)
         return str(result.inserted_id)
+
+    @staticmethod
+    async def find_user_message(
+        message_id: str,
+        conversation_id: str,
+        user_id: str,
+        content: str,
+    ) -> dict[str, Any] | None:
+        try:
+            oid = ObjectId(message_id)
+        except Exception:
+            return None
+        return await get_messages().find_one(
+            {
+                "_id": oid,
+                "conversation_id": conversation_id,
+                "user_id": user_id,
+                "role": "user",
+                "content": content,
+            }
+        )
 
     @staticmethod
     async def list_for_conversation(

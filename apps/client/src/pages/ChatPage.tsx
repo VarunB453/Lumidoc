@@ -64,7 +64,11 @@ export default function ChatPage() {
   const [openPanel, setOpenPanel] = useState<ChatPanel>(null)
   const [draftFromTranslate, setDraftFromTranslate] = useState<string>('')
   const [selectedFileIds, setSelectedFileIds] = useState<string[]>([])
-  const [retryRequest, setRetryRequest] = useState<{ content: string; attachmentIds?: string[] } | null>(null)
+  const [retryRequest, setRetryRequest] = useState<{
+    content: string
+    attachmentIds?: string[]
+    userMessageId?: string
+  } | null>(null)
   const [isRenaming, setIsRenaming] = useState(false)
   const [renameTitle, setRenameTitle] = useState('')
   const [isSavingTitle, setIsSavingTitle] = useState(false)
@@ -118,9 +122,13 @@ export default function ChatPage() {
 
   // ---------- Streaming send ----------
   const handleSend = useCallback(
-    async (content: string, attachmentIds?: string[]) => {
+    async (
+      content: string,
+      attachmentIds?: string[],
+      retryUserMessageId?: string,
+    ) => {
       if (!id || isStreaming) return
-      setRetryRequest({ content, attachmentIds })
+      setRetryRequest({ content, attachmentIds, userMessageId: retryUserMessageId })
 
       // Sync attachments with the conversation if they changed.
       const activeFileIds = attachmentIds ?? selectedFileIds
@@ -152,21 +160,9 @@ export default function ChatPage() {
       const tempUserId = `${TEMP_USER_PREFIX}${Date.now()}`
       const tempAiId = `${TEMP_AI_PREFIX}${Date.now()}`
 
-      // Optimistic user + pending AI placeholder.
-      setMessages((prev) => [
-        ...prev,
-        {
-          id: tempUserId,
-          conversation_id: id,
-          user_id: 'me',
-          role: 'user',
-          content,
-          source_chunks: [],
-          timestamp_refs: [],
-          attachments,
-          created_at: now,
-        },
-        {
+      // Reuse the failed turn's persisted user message when retrying.
+      setMessages((prev) => {
+        const pendingAssistant: Message = {
           id: tempAiId,
           conversation_id: id,
           user_id: 'ai',
@@ -176,14 +172,34 @@ export default function ChatPage() {
           timestamp_refs: [],
           created_at: now,
           pending: true,
-        },
-      ])
+        }
+        if (retryUserMessageId) return [...prev, pendingAssistant]
+        return [
+          ...prev,
+          {
+              id: tempUserId,
+              conversation_id: id,
+              user_id: 'me',
+              role: 'user',
+              content,
+              source_chunks: [],
+              timestamp_refs: [],
+              attachments,
+              created_at: now,
+          },
+          pendingAssistant,
+        ]
+      })
       setIsStreaming(true)
 
       const handle = chatApi.streamMessage(id, content, {
         onUserMessage: (uid) => {
+          if (retryUserMessageId) return
           setMessages((prev) =>
             prev.map((m) => (m.id === tempUserId ? { ...m, id: uid } : m)),
+          )
+          setRetryRequest((prev) =>
+            prev ? { ...prev, userMessageId: uid } : prev,
           )
         },
         onSources: (chunks) => {
@@ -234,7 +250,7 @@ export default function ChatPage() {
           setIsStreaming(false)
           streamHandleRef.current = null
         },
-      })
+      }, retryUserMessageId)
       streamHandleRef.current = handle
     },
     [id, isStreaming, conversation, updateConversation, upsertConversation, selectedFileIds, files],
@@ -553,7 +569,12 @@ export default function ChatPage() {
                 onTimestampClick={playableFile && mediaUrl ? handleTimestampClick : undefined}
                 onRetry={
                   message.error && retryRequest
-                    ? () => handleSend(retryRequest.content, retryRequest.attachmentIds)
+                    ? () =>
+                        handleSend(
+                          retryRequest.content,
+                          retryRequest.attachmentIds,
+                          retryRequest.userMessageId,
+                        )
                     : undefined
                 }
               />

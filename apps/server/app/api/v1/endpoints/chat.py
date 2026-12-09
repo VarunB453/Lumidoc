@@ -106,6 +106,7 @@ async def send_message(
 async def stream_message(
     conv_id: str,
     q: str = Query(..., min_length=1, max_length=8000),
+    retry_user_message_id: str | None = Query(None),
     user_id: str = Depends(get_current_user_id),
 ):
     """SSE streaming of an AI response.
@@ -116,7 +117,17 @@ async def stream_message(
 
     async def event_gen() -> AsyncIterator[dict]:
         try:
-            async for chunk in chat_service.stream_answer(conv_id, user_id, q):
+            stream = (
+                chat_service.stream_answer(conv_id, user_id, q)
+                if retry_user_message_id is None
+                else chat_service.stream_answer(
+                    conv_id,
+                    user_id,
+                    q,
+                    retry_user_message_id=retry_user_message_id,
+                )
+            )
+            async for chunk in stream:
                 yield {
                     "event": chunk["event"],
                     "data": json.dumps(chunk["data"], default=str),

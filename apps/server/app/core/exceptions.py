@@ -83,6 +83,12 @@ class ExternalServiceError(AppException):
     message = "Upstream service error."
 
 
+class GatewayTimeoutError(AppException):
+    status_code = status.HTTP_504_GATEWAY_TIMEOUT
+    error_code = "gateway_timeout"
+    message = "Upstream service timed out."
+
+
 def register_exception_handlers(app: FastAPI) -> None:
     """Register global JSON exception handlers."""
 

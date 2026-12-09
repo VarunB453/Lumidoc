@@ -187,7 +187,12 @@ export const chatApi = {
    * Authorization header and the backend validates the token from the query
    * string.
    */
-  streamMessage(convId: string, q: string, handlers: StreamHandlers): StreamHandle {
+  streamMessage(
+    convId: string,
+    q: string,
+    handlers: StreamHandlers,
+    retryUserMessageId?: string,
+  ): StreamHandle {
     let closed = false
     let es: EventSource | null = null
 
@@ -209,6 +214,9 @@ export const chatApi = {
     const openStream = (token: string) => {
       if (closed) return
       const params = new URLSearchParams({ q, token })
+      if (retryUserMessageId) {
+        params.set('retry_user_message_id', retryUserMessageId)
+      }
       const url = `${API_BASE_URL}/chat/conversations/${convId}/messages/stream?${params.toString()}`
       es = new EventSource(url)
 
