@@ -91,6 +91,11 @@ class Settings(BaseSettings):
     GOOGLE_CLIENT_SECRET: str = ""
     GOOGLE_REDIRECT_URI: str = "http://localhost:8000/api/v1/auth/google/callback"
     GOOGLE_FRONTEND_REDIRECT: str = "http://localhost:5173/auth/callback"
+    GOOGLE_API_KEY: str = ""
+    GEMINI_MODEL: str = "gemini-1.5-flash"
+    GEMINI_TEMPERATURE: float = 0.2
+    GEMINI_MAX_TOKENS: int = 2048
+    GEMINI_EMBEDDING_MODEL: str = "models/text-embedding-004"
 
     # ----- Rate limiting -----
     RATE_LIMIT_PER_IP: int = 100

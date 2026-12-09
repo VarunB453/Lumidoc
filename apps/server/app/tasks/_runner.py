@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import asyncio
+import contextlib
 from collections.abc import Awaitable, Callable
 from typing import Any
 
@@ -16,10 +17,8 @@ def run_async(coro_fn: Callable[..., Awaitable[Any]], *args, **kwargs) -> Any:
         asyncio.set_event_loop(loop)
         return loop.run_until_complete(coro_fn(*args, **kwargs))
     finally:
-        try:
+        with contextlib.suppress(Exception):
             loop.run_until_complete(loop.shutdown_asyncgens())
-        except Exception:
-            pass
         loop.close()
         asyncio.set_event_loop(None)
 

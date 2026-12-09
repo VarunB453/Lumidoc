@@ -10,6 +10,7 @@ Usage:
 """
 from __future__ import annotations
 
+import contextlib
 from collections.abc import Awaitable, Callable
 from typing import Any
 
@@ -55,10 +56,8 @@ def celery_processor(
                 return run_async(with_db_and_redis, process_fn, file_id, user_id)
             except Exception as e:
                 log.exception(f"{logger_name}_failed", file_id=file_id, error=str(e))
-                try:
+                with contextlib.suppress(Exception):
                     run_async(with_db_and_redis, _mark_failed, file_id, str(e))
-                except Exception:
-                    pass
                 try:
                     raise self.retry(exc=e)
                 except MaxRetriesExceededError:

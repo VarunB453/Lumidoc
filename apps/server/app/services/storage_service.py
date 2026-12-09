@@ -73,7 +73,7 @@ class StorageService:
             total = 0
             async with aiofiles.open(path, "wb") as f:
                 while chunk := fileobj.read(1024 * 1024):
-                    if not isinstance(chunk, (bytes, bytearray)):
+                    if not isinstance(chunk, bytes | bytearray):
                         raise TypeError("Expected bytes-like stream.")
                     total += len(chunk)
                     await f.write(chunk)

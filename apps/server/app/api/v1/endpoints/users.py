@@ -57,6 +57,8 @@ async def update_me(
     if fields:
         await UserModel.update(user_id, fields)
     fresh = await UserModel.find_by_id(user_id)
+    if fresh is None:
+        raise NotFoundError("User not found.")
     return UserPublic.model_validate(UserModel.to_public(fresh))
 
 
@@ -84,8 +86,8 @@ async def change_password(
 
 @router.post("/me/avatar", response_model=AvatarResponse, status_code=status.HTTP_201_CREATED)
 async def upload_avatar(
-    file: UploadFile = File(...),
-    user_id: str = Depends(get_current_user_id),
+    file: UploadFile = File(...),  # noqa: B008
+    user_id: str = Depends(get_current_user_id),  # noqa: B008
 ) -> AvatarResponse:
     if not file.content_type or not file.content_type.startswith("image/"):
         raise ValidationError("Only image uploads are accepted for avatars.")

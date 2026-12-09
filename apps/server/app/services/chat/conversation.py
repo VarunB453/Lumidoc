@@ -21,6 +21,8 @@ async def create(user_id: str, title: str | None, file_ids: list[str]) -> dict[s
     conv_doc = ConversationModel.doc(user_id=user_id, title=title, file_ids=file_ids)
     conv_id = await ConversationModel.insert(conv_doc)
     fresh = await ConversationModel.find_by_id(conv_id, user_id)
+    if fresh is None:
+        raise NotFoundError("Conversation could not be loaded.")
     return ConversationModel.to_public(fresh)
 
 

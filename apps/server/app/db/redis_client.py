@@ -1,6 +1,7 @@
 """Async Redis client wrappers (general cache + rate-limit + blacklist)."""
 from __future__ import annotations
 
+import json
 from typing import Any
 
 import redis.asyncio as redis_async
@@ -57,6 +58,11 @@ class RedisClient:
         if cls.ratelimit is None or not cls.available:
             raise RuntimeError("Redis not initialized. Call RedisClient.connect() first.")
         return cls.ratelimit
+
+    @classmethod
+    def get_client(cls) -> redis_async.Redis:
+        """Backward-compatible alias for the cache client."""
+        return cls.get_cache()
 
     @classmethod
     def optional_cache(cls) -> redis_async.Redis | None:
@@ -128,7 +134,6 @@ async def clear_session(user_id: str) -> None:
 
 
 # -------- generic JSON cache for services --------
-import json
 
 
 async def cache_get_json(key: str) -> Any | None:

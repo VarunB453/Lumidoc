@@ -14,7 +14,7 @@ class GeminiChatFactory:
         self._llm_stream: ChatGoogleGenerativeAI | None = None
 
     def _build(self, *, streaming: bool) -> ChatGoogleGenerativeAI:
-        return ChatGoogleGenerativeAI(
+        return ChatGoogleGenerativeAI(  # type: ignore[call-arg]
             model=settings.GEMINI_MODEL,
             temperature=settings.GEMINI_TEMPERATURE,
             max_output_tokens=settings.GEMINI_MAX_TOKENS,

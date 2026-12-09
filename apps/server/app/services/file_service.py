@@ -132,7 +132,7 @@ class FileService:
         return doc
 
     async def delete(self, file_id: str, user_id: str) -> None:
-        doc = await self.get(file_id, user_id)
+        await self.get(file_id, user_id)
         ok = await FileModel.soft_delete(file_id, user_id)
         if not ok:
             raise NotFoundError("File not found.")

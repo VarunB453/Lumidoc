@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from collections.abc import AsyncIterator
 from functools import lru_cache
+from typing import Any, cast
 
 import httpx
 from openai import AsyncOpenAI
@@ -41,7 +42,7 @@ async def create_chat_completion(messages: list[dict[str, str]]) -> str:
     try:
         resp = await get_openrouter_client().chat.completions.create(
             model=settings.OPENROUTER_MODEL,
-            messages=messages,
+            messages=cast(Any, messages),
             temperature=settings.OPENROUTER_TEMPERATURE,
             max_tokens=settings.OPENROUTER_MAX_TOKENS,
             timeout=settings.LLM_GENERATION_TIMEOUT_SECONDS,
@@ -59,7 +60,7 @@ async def stream_chat_completion(messages: list[dict[str, str]]) -> AsyncIterato
     try:
         stream = await get_openrouter_client().chat.completions.create(
             model=settings.OPENROUTER_MODEL,
-            messages=messages,
+            messages=cast(Any, messages),
             temperature=settings.OPENROUTER_TEMPERATURE,
             max_tokens=settings.OPENROUTER_MAX_TOKENS,
             stream=True,

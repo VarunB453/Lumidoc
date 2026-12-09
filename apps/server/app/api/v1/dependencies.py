@@ -27,11 +27,11 @@ async def get_current_user(request: Request) -> dict[str, Any]:
     token = auth_header.removeprefix("Bearer ").strip()
     try:
         payload = decode_token(token, expected_type="access")
-    except Exception:
+    except Exception as exc:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid or expired access token.",
-        )
+        ) from exc
 
     user_id = payload.get("sub")
     if not user_id:
@@ -57,14 +57,14 @@ async def get_current_user(request: Request) -> dict[str, Any]:
 
 
 async def get_current_active_user(
-    user: dict[str, Any] = Depends(get_current_user),
+    user: dict[str, Any] = Depends(get_current_user),  # noqa: B008
 ) -> dict[str, Any]:
     """Alias that ensures the user is active (already checked above)."""
     return user
 
 
 async def require_admin(
-    user: dict[str, Any] = Depends(get_current_user),
+    user: dict[str, Any] = Depends(get_current_user),  # noqa: B008
 ) -> dict[str, Any]:
     """Require the current user to have admin role."""
     if user.get("role") != "admin":

@@ -99,7 +99,7 @@ bearer_scheme = HTTPBearer(auto_error=False)
 
 async def get_current_user(
     request: Request,
-    credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
+    credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),  # noqa: B008
 ) -> dict[str, Any]:
     """Return the JWT payload from middleware, or re-validate from header."""
     user = getattr(request.state, "user", None)
@@ -114,7 +114,9 @@ async def get_current_user(
         raise UnauthorizedError(f"Invalid token: {e}") from e
 
 
-async def get_current_user_id(payload: dict[str, Any] = Depends(get_current_user)) -> str:
+async def get_current_user_id(
+    payload: dict[str, Any] = Depends(get_current_user),  # noqa: B008
+) -> str:
     user_id = payload.get("sub")
     if not user_id:
         raise UnauthorizedError("Invalid token: missing subject.")

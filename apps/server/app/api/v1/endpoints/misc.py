@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import os
 import tempfile
 from pathlib import Path
@@ -73,9 +74,9 @@ class VoiceTranscribeResponse(BaseModel):
 
 @router.post("/voice/transcribe", response_model=VoiceTranscribeResponse)
 async def transcribe_voice(
-    file: UploadFile = File(...),
+    file: UploadFile = File(...),  # noqa: B008
     language: str | None = Form(default=None),
-    _user_id: str = Depends(get_current_user_id),
+    _user_id: str = Depends(get_current_user_id),  # noqa: B008
 ) -> VoiceTranscribeResponse:
     """One-shot Whisper transcription for short voice messages (<25 MB)."""
     if not settings.OPENAI_API_KEY:
@@ -114,7 +115,12 @@ async def transcribe_voice(
                     }
                     if language:
                         kwargs["language"] = language
-                    resp = sync_client.audio.transcriptions.create(**kwargs)
+                    resp = sync_client.audio.transcriptions.create(
+                        model=str(kwargs["model"]),
+                        file=fh,
+                        response_format="verbose_json",
+                        **({"language": language} if language else {}),
+                    )
                 if hasattr(resp, "model_dump"):
                     return resp.model_dump()
                 return dict(resp)
@@ -127,7 +133,5 @@ async def transcribe_voice(
     except Exception as e:
         raise ExternalServiceError(f"Transcription failed: {e}") from e
     finally:
-        try:
+        with contextlib.suppress(OSError):
             os.unlink(tmp.name)
-        except OSError:
-            pass

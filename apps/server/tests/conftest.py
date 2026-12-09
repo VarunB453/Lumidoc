@@ -158,8 +158,6 @@ def patch_openai(monkeypatch):
     cs_mod.chat_service._llm_stream = MagicMock()
 
     # Monkeypatch the LCEL pipeline to use FakeChain directly via .answer/.stream paths.
-    original_answer = cs_mod.ChatService.answer
-    original_stream = cs_mod.ChatService.stream_answer
 
     async def fake_answer(self, conv_id, user_id, question):
         from app.core.exceptions import NotFoundError
@@ -211,7 +209,6 @@ def patch_openai(monkeypatch):
         conv = await ConversationModel.find_by_id(conv_id, user_id)
         if not conv:
             raise NotFoundError("Conversation not found.")
-        chunks = await self._retrieve(user_id, conv.get("file_ids", []), question)
         if retry_user_message_id:
             user_msg = await MessageModel.find_user_message(
                 retry_user_message_id, conv_id, user_id, question
@@ -317,10 +314,10 @@ def patch_celery(monkeypatch):
         (s, "generate_summary"),
         (t, "generate_timestamps"),
     ):
-        try:
+        import contextlib
+
+        with contextlib.suppress(Exception):
             getattr(mod, fname).delay = _make_delay  # type: ignore[attr-defined]
-        except Exception:
-            pass
     yield
 
 
