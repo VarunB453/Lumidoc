@@ -137,6 +137,18 @@ class ChatService:
         messages = build_messages(question, context_str, history_str)
 
         full_text = ""
+
+        async def persist_assistant(content: str) -> str:
+            ts_refs_meta = refs_to_meta(extract_timestamp_refs(content), file_ids)
+            ai_msg_id = await MessageModel.insert(
+                MessageModel.doc(
+                    conv_id, user_id, "assistant", content,
+                    source_chunks=sources, timestamp_refs=ts_refs_meta,
+                )
+            )
+            await ConversationModel.bump(conv_id, increment_messages=2)
+            return ai_msg_id
+
         try:
             stream = stream_chat_completion(messages)
             while True:
@@ -152,10 +164,16 @@ class ChatService:
                     yield {"event": "token", "data": {"text": token}}
         except TimeoutError:
             logger.exception("stream_timeout")
+            await persist_assistant(
+                full_text or "(LLM error: response timed out)"
+            )
             yield {"event": "error", "data": {"message": "LLM response timed out"}}
             return
         except Exception as e:
             logger.exception("stream_failed", error=str(e))
+            await persist_assistant(
+                full_text or "(LLM error: Unable to complete the chat response.)"
+            )
             yield {
                 "event": "error",
                 "data": {"message": "Unable to complete the chat response."},
@@ -163,13 +181,7 @@ class ChatService:
             return
 
         ts_refs_meta = refs_to_meta(extract_timestamp_refs(full_text), file_ids)
-        ai_msg_id = await MessageModel.insert(
-            MessageModel.doc(
-                conv_id, user_id, "assistant", full_text,
-                source_chunks=sources, timestamp_refs=ts_refs_meta,
-            )
-        )
-        await ConversationModel.bump(conv_id, increment_messages=2)
+        ai_msg_id = await persist_assistant(full_text)
         yield {
             "event": "done",
             "data": {

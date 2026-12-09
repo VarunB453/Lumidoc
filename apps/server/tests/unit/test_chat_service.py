@@ -111,6 +111,64 @@ async def test_stream_answer_hides_upstream_error(monkeypatch):
     error = next(event for event in events if event["event"] == "error")
     assert error["data"]["message"] == "Unable to complete the chat response."
     assert "sensitive upstream diagnostic" not in error["data"]["message"]
+    messages = await chat_service.list_messages(conv["id"], "u_stream_error")
+    assert [message["role"] for message in messages] == ["user", "assistant"]
+    assert messages[-1]["content"] == (
+        "(LLM error: Unable to complete the chat response.)"
+    )
+    updated_conv = await chat_service.get_conversation(conv["id"], "u_stream_error")
+    assert updated_conv["message_count"] == 2
+
+
+@pytest.mark.asyncio
+async def test_stream_answer_persists_partial_response_on_failure(monkeypatch):
+    async def failing_stream(_messages):
+        yield "partial response"
+        raise RuntimeError("sensitive upstream diagnostic")
+
+    monkeypatch.setattr(
+        "app.services.chat.service.stream_chat_completion", failing_stream
+    )
+    conv = await chat_service.create_conversation("u_stream_partial", "C", [])
+
+    events = [
+        event
+        async for event in _stream_answer(
+            chat_service,
+            conv["id"], "u_stream_partial", "Hello?"
+        )
+    ]
+
+    assert any(event["event"] == "error" for event in events)
+    messages = await chat_service.list_messages(conv["id"], "u_stream_partial")
+    assert [message["role"] for message in messages] == ["user", "assistant"]
+    assert messages[-1]["content"] == "partial response"
+
+
+@pytest.mark.asyncio
+async def test_stream_answer_persists_timeout(monkeypatch):
+    async def timed_out_stream(_messages):
+        yield ""
+        raise TimeoutError
+
+    monkeypatch.setattr(
+        "app.services.chat.service.stream_chat_completion", timed_out_stream
+    )
+    conv = await chat_service.create_conversation("u_stream_timeout", "C", [])
+
+    events = [
+        event
+        async for event in _stream_answer(
+            chat_service,
+            conv["id"], "u_stream_timeout", "Hello?"
+        )
+    ]
+
+    error = next(event for event in events if event["event"] == "error")
+    assert error["data"]["message"] == "LLM response timed out"
+    messages = await chat_service.list_messages(conv["id"], "u_stream_timeout")
+    assert [message["role"] for message in messages] == ["user", "assistant"]
+    assert messages[-1]["content"] == "(LLM error: response timed out)"
 
 
 def test_extract_timestamp_refs_mm_ss():
