@@ -69,7 +69,7 @@ def format_history(history: list[dict[str, Any]]) -> str:
 
 
 def extract_timestamp_refs(text: str) -> list[dict[str, Any]]:
-    """Find inline mm:ss or hh:mm:ss references in the AI's response."""
+    """Extract candidate time references for later source-chunk validation."""
     refs: list[dict[str, Any]] = []
     for match in _TIMESTAMP_RE.finditer(text):
         h, m, s = match.groups()
@@ -97,17 +97,16 @@ def chunks_to_meta(chunks: list[dict[str, Any]]) -> list[dict[str, Any]]:
 def refs_to_meta(
     timestamp_refs: list[dict[str, Any]],
     file_ids: list[str],
-    chunks: list[dict[str, Any]] | None = None,
+    chunks: list[dict[str, Any]],
 ) -> list[dict[str, Any]]:
     """Link inline timestamps to retrieved media chunks covering those times."""
     allowed_file_ids = set(file_ids)
-    timed_chunks = chunks or []
     refs: list[dict[str, Any]] = []
     for ref in timestamp_refs:
         seconds = ref["seconds"]
         matching_chunks = [
             chunk
-            for chunk in timed_chunks
+            for chunk in chunks
             if chunk.get("file_id") in allowed_file_ids
             and chunk.get("start_time") is not None
             and chunk.get("end_time") is not None

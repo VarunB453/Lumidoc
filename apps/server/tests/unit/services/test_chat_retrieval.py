@@ -50,27 +50,28 @@ def test_chunks_to_meta_truncates_text():
 
 
 def test_refs_to_meta_uses_matching_source_chunk():
-    refs = [{"seconds": 12.0}, {"seconds": 30.0}]
+    refs = [{"seconds": 12.0}, {"seconds": 30.0}, {"seconds": 90.0}]
     chunks = [
         {"file_id": "fileA", "start_time": 10.0, "end_time": 20.0, "score": 0.8},
         {"file_id": "fileB", "start_time": 25.0, "end_time": 35.0, "score": 0.9},
     ]
     meta = retrieval.refs_to_meta(refs, ["fileA", "fileB"], chunks)
     assert [item["file_id"] for item in meta] == ["fileA", "fileB"]
+    assert len(meta) == 2
     assert meta[0]["start_time"] == 12.0
     assert meta[0]["topic"] is None
 
 
 def test_refs_to_meta_drops_timestamps_outside_source_chunks():
-    meta = retrieval.refs_to_meta([{"seconds": 5.0}], ["fileA", "fileB"])
+    meta = retrieval.refs_to_meta([{"seconds": 5.0}], ["fileA", "fileB"], [])
     assert meta == []
 
 
 def test_refs_to_meta_drops_timestamps_outside_single_source_chunk():
-    meta = retrieval.refs_to_meta([{"seconds": 5.0}], ["fileA"])
+    meta = retrieval.refs_to_meta([{"seconds": 5.0}], ["fileA"], [])
     assert meta == []
 
 
 def test_refs_to_meta_empty_file_ids():
-    meta = retrieval.refs_to_meta([{"seconds": 5.0}], [])
+    meta = retrieval.refs_to_meta([{"seconds": 5.0}], [], [])
     assert meta == []

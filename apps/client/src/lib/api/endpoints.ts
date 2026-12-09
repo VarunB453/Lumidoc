@@ -166,6 +166,10 @@ function isSourceChunk(value: unknown): value is SourceChunk {
   )
 }
 
+function isSourceChunkArray(value: unknown): value is SourceChunk[] {
+  return Array.isArray(value) && value.every(isSourceChunk)
+}
+
 function isTimestampRef(value: unknown): value is TimestampRef {
   return (
     isRecord(value) &&
@@ -183,6 +187,10 @@ function isTimestampRef(value: unknown): value is TimestampRef {
   )
 }
 
+function isTimestampRefArray(value: unknown): value is TimestampRef[] {
+  return Array.isArray(value) && value.every(isTimestampRef)
+}
+
 function isStreamDonePayload(value: unknown): value is StreamDonePayload {
   return (
     isRecord(value) &&
@@ -190,8 +198,7 @@ function isStreamDonePayload(value: unknown): value is StreamDonePayload {
     value.message_id.trim().length > 0 &&
     typeof value.content === 'string' &&
     value.content.trim().length > 0 &&
-    Array.isArray(value.timestamp_refs) &&
-    value.timestamp_refs.every(isTimestampRef)
+    isTimestampRefArray(value.timestamp_refs)
   )
 }
 
@@ -320,8 +327,7 @@ export const chatApi = {
         const data = safeParse(e.data)
         if (
           !isRecord(data) ||
-          !Array.isArray(data.chunks) ||
-          !data.chunks.every(isSourceChunk)
+          !isSourceChunkArray(data.chunks)
         ) {
           invalidResponse()
           return
