@@ -101,9 +101,11 @@ class ChatService:
             )
         except TimeoutError as e:
             logger.exception("llm_timeout")
+            await ConversationModel.bump(conv_id, increment_messages=1)
             raise GatewayTimeoutError("LLM response timed out.") from e
         except Exception as e:
             logger.exception("llm_failed", error=str(e))
+            await ConversationModel.bump(conv_id, increment_messages=1)
             raise ExternalServiceError(
                 "Unable to complete the chat response."
             ) from e

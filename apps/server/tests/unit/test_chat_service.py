@@ -85,6 +85,8 @@ async def test_answer_timeout_raises_gateway_timeout(monkeypatch):
 
     messages = await chat_service.list_messages(conv["id"], "u_answer_timeout")
     assert [message["role"] for message in messages] == ["user"]
+    updated_conv = await chat_service.get_conversation(conv["id"], "u_answer_timeout")
+    assert updated_conv["message_count"] == 1
 
 
 @pytest.mark.asyncio
@@ -103,6 +105,8 @@ async def test_answer_upstream_failure_raises_external_service_error(monkeypatch
     assert error.value.message == "Unable to complete the chat response."
     messages = await chat_service.list_messages(conv["id"], "u_answer_failed")
     assert [message["role"] for message in messages] == ["user"]
+    updated_conv = await chat_service.get_conversation(conv["id"], "u_answer_failed")
+    assert updated_conv["message_count"] == 1
 
 
 @pytest.mark.asyncio
