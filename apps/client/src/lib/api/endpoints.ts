@@ -129,6 +129,72 @@ export interface StreamHandle {
   close: () => void
 }
 
+type StreamDonePayload = {
+  message_id: string
+  timestamp_refs: TimestampRef[]
+  content: string
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+function isOptionalFiniteNumber(
+  value: Record<string, unknown>,
+  key: string,
+): boolean {
+  const field = value[key]
+  return (
+    !(key in value) ||
+    field === undefined ||
+    field === null ||
+    (typeof field === 'number' && Number.isFinite(field))
+  )
+}
+
+function isSourceChunk(value: unknown): value is SourceChunk {
+  return (
+    isRecord(value) &&
+    typeof value.file_id === 'string' &&
+    typeof value.chunk_id === 'string' &&
+    typeof value.text === 'string' &&
+    typeof value.score === 'number' &&
+    Number.isFinite(value.score) &&
+    isOptionalFiniteNumber(value, 'start_time') &&
+    isOptionalFiniteNumber(value, 'end_time') &&
+    isOptionalFiniteNumber(value, 'page')
+  )
+}
+
+function isTimestampRef(value: unknown): value is TimestampRef {
+  return (
+    isRecord(value) &&
+    typeof value.file_id === 'string' &&
+    value.file_id.length > 0 &&
+    typeof value.start_time === 'number' &&
+    Number.isFinite(value.start_time) &&
+    value.start_time >= 0 &&
+    typeof value.end_time === 'number' &&
+    Number.isFinite(value.end_time) &&
+    value.end_time >= value.start_time &&
+    (value.topic === undefined ||
+      value.topic === null ||
+      typeof value.topic === 'string')
+  )
+}
+
+function isStreamDonePayload(value: unknown): value is StreamDonePayload {
+  return (
+    isRecord(value) &&
+    typeof value.message_id === 'string' &&
+    value.message_id.trim().length > 0 &&
+    typeof value.content === 'string' &&
+    value.content.trim().length > 0 &&
+    Array.isArray(value.timestamp_refs) &&
+    value.timestamp_refs.every(isTimestampRef)
+  )
+}
+
 export const chatApi = {
   async listConversations(favorites = false): Promise<Conversation[]> {
     const { data } = await api.get<Conversation[]>('/chat/conversations', {
@@ -214,13 +280,20 @@ export const chatApi = {
       handlers.onClose?.()
     }
 
-    const safeParse = (raw: string): any => {
+    const safeParse = (raw: string): unknown => {
       try {
         return JSON.parse(raw)
       } catch {
-        return {}
+        return null
       }
     }
+    const fail = (message: string) => {
+      if (closed) return
+      handlers.onError?.(message)
+      close()
+    }
+    const invalidResponse = () =>
+      fail('Received an invalid chat response. Please try again.')
 
     const openStream = (token: string) => {
       if (closed) return
@@ -233,37 +306,67 @@ export const chatApi = {
 
       es.addEventListener('user_message', (e: MessageEvent) => {
         const data = safeParse(e.data)
+        if (
+          !isRecord(data) ||
+          typeof data.user_message_id !== 'string' ||
+          data.user_message_id.trim().length === 0
+        ) {
+          invalidResponse()
+          return
+        }
         handlers.onUserMessage?.(data.user_message_id)
       })
       es.addEventListener('sources', (e: MessageEvent) => {
         const data = safeParse(e.data)
-        handlers.onSources?.(data.chunks || [])
+        if (
+          !isRecord(data) ||
+          !Array.isArray(data.chunks) ||
+          !data.chunks.every(isSourceChunk)
+        ) {
+          invalidResponse()
+          return
+        }
+        handlers.onSources?.(data.chunks)
       })
       es.addEventListener('token', (e: MessageEvent) => {
         const data = safeParse(e.data)
-        if (typeof data.text === 'string') handlers.onToken?.(data.text)
+        if (!isRecord(data) || typeof data.text !== 'string') {
+          invalidResponse()
+          return
+        }
+        handlers.onToken?.(data.text)
       })
       es.addEventListener('done', (e: MessageEvent) => {
         const data = safeParse(e.data)
-        handlers.onDone?.({
-          message_id: data.message_id,
-          timestamp_refs: data.timestamp_refs || [],
-          content: data.content || '',
-        })
+        if (!isStreamDonePayload(data)) {
+          invalidResponse()
+          return
+        }
+        handlers.onDone?.(data)
         close()
       })
       es.addEventListener('error', (e: MessageEvent) => {
         // Two flavors: a typed `error` server event, or a transport error.
         // For server-emitted error events the `data` is populated.
-        const data = e?.data ? safeParse(e.data) : null
-        if (data?.message) {
-          handlers.onError?.(data.message)
-        } else if (es!.readyState === EventSource.CLOSED) {
-          handlers.onError?.('Stream closed unexpectedly.')
-        } else {
-          handlers.onError?.('Connection lost.')
+        const eventData = (e as MessageEvent).data
+        if (typeof eventData === 'string') {
+          const data = safeParse(eventData)
+          if (
+            isRecord(data) &&
+            typeof data.message === 'string' &&
+            data.message.trim().length > 0
+          ) {
+            fail(data.message)
+          } else {
+            invalidResponse()
+          }
+          return
         }
-        close()
+        fail(
+          es?.readyState === EventSource.CLOSED
+            ? 'Stream closed unexpectedly.'
+            : 'Connection lost.',
+        )
       })
     }
 
@@ -287,7 +390,7 @@ export const chatApi = {
       // Token is missing, expired, or expiring soon — refresh using the shared
       // axios instance (interceptors already handle token storage).
       const refreshToken = tokenStore.getRefresh()
-      if (!refreshToken) return raw || ''
+      if (!refreshToken) return ''
       try {
         const { data } = await api.post<{
           access_token: string
@@ -304,7 +407,17 @@ export const chatApi = {
       }
     }
 
-    getValidToken().then(openStream)
+    getValidToken()
+      .then((token) => {
+        if (!token) {
+          fail('Your session has expired. Please sign in again.')
+          return
+        }
+        openStream(token)
+      })
+      .catch(() => {
+        fail('Unable to authenticate the chat stream. Please sign in again.')
+      })
 
     return { close }
   },

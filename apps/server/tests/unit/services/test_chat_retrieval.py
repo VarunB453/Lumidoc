@@ -73,4 +73,4 @@ def test_refs_to_meta_drops_timestamps_outside_single_source_chunk():
 
 def test_refs_to_meta_empty_file_ids():
     meta = retrieval.refs_to_meta([{"seconds": 5.0}], [])
-    assert meta[0]["file_id"] == ""
+    assert meta == []

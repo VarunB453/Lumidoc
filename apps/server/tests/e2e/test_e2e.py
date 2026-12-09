@@ -47,8 +47,8 @@ async def test_e2e_pdf_upload_chat_cites(client, auth_headers):
     assert r.status_code == 201
     body = r.json()
     assert body["role"] == "assistant"
-    # In the fake LLM, response contains a timestamp 01:23 → should produce ts_refs
-    assert len(body["timestamp_refs"]) >= 1
+    # The fake timestamp cannot be linked because the PDF source has no timed chunks.
+    assert body["timestamp_refs"] == []
 
 
 @pytest.mark.asyncio
