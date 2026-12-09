@@ -35,6 +35,31 @@ class MessageModel:
         return str(result.inserted_id)
 
     @staticmethod
+    async def set_feedback(
+        message_id: str,
+        conversation_id: str,
+        user_id: str,
+        feedback: str | None,
+    ) -> bool:
+        try:
+            oid = ObjectId(message_id)
+        except Exception:
+            return False
+        query = {
+            "_id": oid,
+            "conversation_id": conversation_id,
+            "user_id": user_id,
+            "role": "assistant",
+        }
+        update = (
+            {"$set": {"feedback": feedback}}
+            if feedback is not None
+            else {"$unset": {"feedback": ""}}
+        )
+        result = await get_messages().update_one(query, update)
+        return result.matched_count > 0
+
+    @staticmethod
     async def find_user_message(
         message_id: str,
         conversation_id: str,
@@ -87,5 +112,6 @@ class MessageModel:
             "content": doc["content"],
             "source_chunks": doc.get("source_chunks", []),
             "timestamp_refs": doc.get("timestamp_refs", []),
+            "feedback": doc.get("feedback"),
             "created_at": doc["created_at"],
         }

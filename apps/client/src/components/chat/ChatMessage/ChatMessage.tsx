@@ -1,7 +1,8 @@
 import { motion } from 'framer-motion'
 import { User, Play, FileText, Music, Video, Copy, ThumbsUp, ThumbsDown } from 'lucide-react'
 import ReactMarkdown from 'react-markdown'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { chatApi, extractError } from '@/lib/api'
 import { cn, formatFileSize } from '@/lib/utils'
 import type { Message, TimestampRef } from '@/types'
 import { format } from 'date-fns'
@@ -134,7 +135,14 @@ interface ChatMessageProps {
 
 export default function ChatMessage({ message, index, onTimestampClick, onRetry }: ChatMessageProps) {
   const isUser = message.role === 'user'
-  const [feedback, setFeedback] = useState<'up' | 'down' | null>(null)
+  const [feedback, setFeedback] = useState<'up' | 'down' | null>(
+    message.feedback ?? null,
+  )
+  const [isSavingFeedback, setIsSavingFeedback] = useState(false)
+
+  useEffect(() => {
+    setFeedback(message.feedback ?? null)
+  }, [message.id, message.feedback])
 
   const handleCopy = async () => {
     try {
@@ -157,10 +165,31 @@ export default function ChatMessage({ message, index, onTimestampClick, onRetry 
     }
   }
 
-  const handleFeedback = (value: 'up' | 'down') => {
+  const handleFeedback = async (value: 'up' | 'down') => {
+    if (isSavingFeedback || message.pending || message.id.startsWith('temp-')) {
+      return
+    }
     const next = feedback === value ? null : value
-    setFeedback(next)
-    toast.success(next ? (next === 'up' ? 'Marked as helpful' : 'Feedback submitted') : 'Feedback removed')
+    setIsSavingFeedback(true)
+    try {
+      const result = await chatApi.setMessageFeedback(
+        message.conversation_id,
+        message.id,
+        next,
+      )
+      setFeedback(result.feedback)
+      toast.success(
+        result.feedback
+          ? result.feedback === 'up'
+            ? 'Marked as helpful'
+            : 'Feedback submitted'
+          : 'Feedback removed',
+      )
+    } catch (error) {
+      toast.error(extractError(error))
+    } finally {
+      setIsSavingFeedback(false)
+    }
   }
 
   const renderContent = (content: string) => {
@@ -372,7 +401,7 @@ export default function ChatMessage({ message, index, onTimestampClick, onRetry 
                       border: '1px solid rgba(232, 98, 42, 0.2)',
                     }
 
-                    return onTimestampClick ? (
+                    return onTimestampClick && ts.file_id ? (
                       <button
                         key={i}
                         onClick={() => onTimestampClick(ts)}
@@ -383,7 +412,12 @@ export default function ChatMessage({ message, index, onTimestampClick, onRetry 
                         {label}
                       </button>
                     ) : (
-                      <span key={i} className={className} style={style}>
+                      <span
+                        key={i}
+                        className={className}
+                        style={style}
+                        title={!ts.file_id ? 'Source media is unavailable.' : undefined}
+                      >
                         {label}
                       </span>
                     )
@@ -432,6 +466,7 @@ export default function ChatMessage({ message, index, onTimestampClick, onRetry 
           <button
             onClick={() => handleFeedback('up')}
             aria-pressed={feedback === 'up'}
+            disabled={isSavingFeedback || message.pending || message.id.startsWith('temp-')}
             className="w-7 h-7 rounded-lg flex items-center justify-center transition-colors hover:bg-white/5"
             aria-label="Thumbs up"
             style={{ color: feedback === 'up' ? '#E8622A' : '#8A8A7A' }}
@@ -441,6 +476,7 @@ export default function ChatMessage({ message, index, onTimestampClick, onRetry 
           <button
             onClick={() => handleFeedback('down')}
             aria-pressed={feedback === 'down'}
+            disabled={isSavingFeedback || message.pending || message.id.startsWith('temp-')}
             className="w-7 h-7 rounded-lg flex items-center justify-center transition-colors hover:bg-white/5"
             aria-label="Thumbs down"
             style={{ color: feedback === 'down' ? '#E8622A' : '#8A8A7A' }}

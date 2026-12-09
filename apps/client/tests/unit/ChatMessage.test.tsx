@@ -1,8 +1,9 @@
 import { describe, expect, it, vi } from 'vitest'
-import { act, render, screen } from '@testing-library/react'
+import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
 import ChatMessage from '@/components/chat/ChatMessage/ChatMessage'
+import { chatApi } from '@/lib/api'
 import type { Message } from '@/types'
 
 vi.mock('react-hot-toast', () => ({
@@ -10,6 +11,16 @@ vi.mock('react-hot-toast', () => ({
     success: vi.fn(),
     error: vi.fn(),
   },
+}))
+
+vi.mock('@/lib/api', () => ({
+  chatApi: {
+    setMessageFeedback: vi.fn(async (_convId, messageId, feedback) => ({
+      message_id: messageId,
+      feedback,
+    })),
+  },
+  extractError: vi.fn(() => 'Feedback failed'),
 }))
 
 const message: Message = {
@@ -41,6 +52,12 @@ describe('ChatMessage actions', () => {
 
   it('allows mutually exclusive feedback selection', async () => {
     render(<ChatMessage message={message} index={0} />)
+    vi.mocked(chatApi.setMessageFeedback).mockImplementation(
+      async (_convId, messageId, feedback) => ({
+        message_id: messageId,
+        feedback,
+      }),
+    )
 
     const thumbsUp = screen.getByRole('button', { name: 'Thumbs up' })
     const thumbsDown = screen.getByRole('button', { name: 'Thumbs down' })
@@ -48,18 +65,45 @@ describe('ChatMessage actions', () => {
     await act(async () => {
       await userEvent.click(thumbsUp)
     })
-    expect(thumbsUp).toHaveAttribute('aria-pressed', 'true')
+    await waitFor(() => expect(thumbsUp).toHaveAttribute('aria-pressed', 'true'))
 
     await act(async () => {
       await userEvent.click(thumbsDown)
     })
-    expect(thumbsUp).toHaveAttribute('aria-pressed', 'false')
-    expect(thumbsDown).toHaveAttribute('aria-pressed', 'true')
+    await waitFor(() => {
+      expect(thumbsUp).toHaveAttribute('aria-pressed', 'false')
+      expect(thumbsDown).toHaveAttribute('aria-pressed', 'true')
+    })
 
     await act(async () => {
       await userEvent.click(thumbsDown)
     })
-    expect(thumbsDown).toHaveAttribute('aria-pressed', 'false')
+    await waitFor(() => expect(thumbsDown).toHaveAttribute('aria-pressed', 'false'))
+    expect(chatApi.setMessageFeedback).toHaveBeenNthCalledWith(
+      1,
+      message.conversation_id,
+      message.id,
+      'up',
+    )
+    expect(chatApi.setMessageFeedback).toHaveBeenLastCalledWith(
+      message.conversation_id,
+      message.id,
+      null,
+    )
+  })
+
+  it('restores persisted feedback selection', () => {
+    render(
+      <ChatMessage
+        message={{ ...message, feedback: 'down' }}
+        index={0}
+      />,
+    )
+
+    expect(screen.getByRole('button', { name: 'Thumbs down' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
   })
 
   it('renders a retry action for streaming errors', async () => {
@@ -94,6 +138,27 @@ describe('ChatMessage actions', () => {
 
     expect(screen.getByText('1:05')).toBeInTheDocument()
     expect(screen.getByText('Playback is unavailable for this timestamp.')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /1:05/ })).not.toBeInTheDocument()
+  })
+
+  it('keeps timestamps without a source file non-interactive', () => {
+    render(
+      <ChatMessage
+        message={{
+          ...message,
+          timestamp_refs: [
+            { file_id: '', start_time: 65, end_time: 80 },
+          ],
+        }}
+        index={0}
+        onTimestampClick={vi.fn()}
+      />,
+    )
+
+    expect(screen.getByText('1:05')).toHaveAttribute(
+      'title',
+      'Source media is unavailable.',
+    )
     expect(screen.queryByRole('button', { name: /1:05/ })).not.toBeInTheDocument()
   })
 })

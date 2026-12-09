@@ -64,6 +64,7 @@ export default function ChatPage() {
   const [openPanel, setOpenPanel] = useState<ChatPanel>(null)
   const [draftFromTranslate, setDraftFromTranslate] = useState<string>('')
   const [selectedFileIds, setSelectedFileIds] = useState<string[]>([])
+  const [activeMediaFileId, setActiveMediaFileId] = useState<string | null>(null)
   const [retryRequest, setRetryRequest] = useState<{
     content: string
     attachmentIds?: string[]
@@ -279,29 +280,38 @@ export default function ChatPage() {
   // player so timestamp pills can seek inside it.
   const playableFile = useMemo<FileMetadata | null>(() => {
     const ids = conversation?.file_ids || []
-    return (
-      files.find((f) => ids.includes(f.id) && (f.file_type === 'audio' || f.file_type === 'video')) ||
-      null
+    const mediaFiles = files.filter(
+      (file) =>
+        ids.includes(file.id) &&
+        (file.file_type === 'audio' || file.file_type === 'video'),
     )
-  }, [conversation?.file_ids, files])
+    return mediaFiles.find((file) => file.id === activeMediaFileId) ?? mediaFiles[0] ?? null
+  }, [activeMediaFileId, conversation?.file_ids, files])
 
   const playerRef = useRef<HTMLAudioElement | HTMLVideoElement>(null)
+  const pendingTimestampRef = useRef<TimestampRef | null>(null)
   const [mediaUrl, setMediaUrl] = useState<string>('')
+  const [mediaUrlFileId, setMediaUrlFileId] = useState<string | null>(null)
   const [mediaError, setMediaError] = useState<string | null>(null)
   const [mediaAttempt, setMediaAttempt] = useState(0)
   useEffect(() => {
     let cancelled = false
     if (!playableFile) {
       setMediaUrl('')
+      setMediaUrlFileId(null)
       setMediaError(null)
       return
     }
     setMediaUrl('')
+    setMediaUrlFileId(null)
     setMediaError(null)
     filesApi
       .downloadUrl(playableFile.id)
       .then((url) => {
-        if (!cancelled) setMediaUrl(buildAssetUrl(url))
+        if (!cancelled) {
+          setMediaUrl(buildAssetUrl(url))
+          setMediaUrlFileId(playableFile.id)
+        }
       })
       .catch((err) => {
         if (!cancelled) setMediaError(extractError(err))
@@ -312,10 +322,35 @@ export default function ChatPage() {
   }, [playableFile, mediaAttempt])
 
   const handleTimestampClick = (ref: TimestampRef) => {
+    const sourceFile = files.find(
+      (file) =>
+        file.id === ref.file_id &&
+        conversation?.file_ids.includes(file.id) &&
+        (file.file_type === 'audio' || file.file_type === 'video'),
+    )
+    if (!sourceFile) {
+      toast.error('Source media is unavailable.')
+      return
+    }
+    if (sourceFile.id !== playableFile?.id) {
+      pendingTimestampRef.current = ref
+      setActiveMediaFileId(sourceFile.id)
+      return
+    }
     if (playerRef.current) {
       playerRef.current.currentTime = ref.start_time
       playerRef.current.play().catch(() => {})
     }
+  }
+
+  const handleMediaLoadedMetadata = () => {
+    const pending = pendingTimestampRef.current
+    if (!pending || pending.file_id !== playableFile?.id || !playerRef.current) {
+      return
+    }
+    playerRef.current.currentTime = pending.start_time
+    pendingTimestampRef.current = null
+    playerRef.current.play().catch(() => {})
   }
 
   const handleRename = async (event: React.FormEvent) => {
@@ -504,20 +539,24 @@ export default function ChatPage() {
       </div>
 
       {/* Media player surface (when audio/video attached) */}
-      {playableFile && mediaUrl && (
+      {playableFile && mediaUrl && mediaUrlFileId === playableFile.id && (
         <div className="px-6 py-3" style={{ backgroundColor: 'rgba(10, 10, 10, 0.8)', borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
           {playableFile.file_type === 'video' ? (
             <video
+              key={playableFile.id}
               ref={playerRef as React.RefObject<HTMLVideoElement>}
               src={mediaUrl}
               controls
+              onLoadedMetadata={handleMediaLoadedMetadata}
               className="w-full max-h-72 rounded-xl bg-black"
             />
           ) : (
             <audio
+              key={playableFile.id}
               ref={playerRef as React.RefObject<HTMLAudioElement>}
               src={mediaUrl}
               controls
+              onLoadedMetadata={handleMediaLoadedMetadata}
               className="w-full"
             />
           )}
@@ -565,7 +604,11 @@ export default function ChatPage() {
                 key={message.id}
                 message={message}
                 index={index}
-                onTimestampClick={playableFile && mediaUrl ? handleTimestampClick : undefined}
+                onTimestampClick={
+                  playableFile && mediaUrlFileId === playableFile.id
+                    ? handleTimestampClick
+                    : undefined
+                }
                 onRetry={
                   message.error && retryRequest
                     ? () =>
