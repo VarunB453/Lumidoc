@@ -207,7 +207,7 @@ def patch_openai(monkeypatch):
         ai_msg["_id"] = ai_msg_id
         return MessageModel.to_public(ai_msg), {"user_message_id": user_msg_id}
 
-    async def fake_stream(self, conv_id, user_id, question):
+    async def fake_stream(self, conv_id, user_id, question, retry_user_message_id=None):
         from app.core.exceptions import NotFoundError
         from app.models.conversation import ConversationModel
         from app.models.message import MessageModel
@@ -216,8 +216,18 @@ def patch_openai(monkeypatch):
         if not conv:
             raise NotFoundError("Conversation not found.")
         chunks = await self._retrieve(user_id, conv.get("file_ids", []), question)
-        user_msg = MessageModel.doc(conv_id, user_id, "user", question)
-        user_msg_id = await MessageModel.insert(user_msg)
+        if retry_user_message_id:
+            user_msg = await MessageModel.find_user_message(
+                retry_user_message_id, conv_id, user_id, question
+            )
+            if not user_msg:
+                raise NotFoundError("Message not found.")
+            user_msg_id = retry_user_message_id
+            message_count_increment = 1
+        else:
+            user_msg = MessageModel.doc(conv_id, user_id, "user", question)
+            user_msg_id = await MessageModel.insert(user_msg)
+            message_count_increment = 2
         yield {"event": "user_message", "data": {"user_message_id": user_msg_id}}
         yield {"event": "sources", "data": {"chunks": []}}
         full = ""
@@ -226,7 +236,9 @@ def patch_openai(monkeypatch):
             yield {"event": "token", "data": {"text": token}}
         ai_msg = MessageModel.doc(conv_id, user_id, "assistant", full)
         ai_msg_id = await MessageModel.insert(ai_msg)
-        await ConversationModel.bump(conv_id, increment_messages=2)
+        await ConversationModel.bump(
+            conv_id, increment_messages=message_count_increment
+        )
         yield {
             "event": "done",
             "data": {"message_id": ai_msg_id, "content": full, "timestamp_refs": []},

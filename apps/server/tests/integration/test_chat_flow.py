@@ -6,6 +6,8 @@ import json
 
 import pytest
 
+from app.core.exceptions import ExternalServiceError, GatewayTimeoutError
+
 
 async def _upload_pdf(client, headers) -> str:
     files = {"file": ("doc.pdf", io.BytesIO(b"%PDF-1.4 hello"), "application/pdf")}
@@ -66,6 +68,39 @@ async def test_send_message_and_history(client, auth_headers):
     )
     assert r.status_code == 200
     assert len(r.json()) == 2
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("exception", "status_code"),
+    [
+        (GatewayTimeoutError("LLM response timed out."), 504),
+        (ExternalServiceError("Unable to complete the chat response."), 502),
+    ],
+)
+async def test_send_message_returns_upstream_failure_status(
+    client, auth_headers, monkeypatch, exception, status_code
+):
+    async def fail_answer(*_args, **_kwargs):
+        raise exception
+
+    from app.services.chat_service import chat_service
+
+    monkeypatch.setattr(chat_service, "answer", fail_answer)
+    headers = {"Authorization": auth_headers["Authorization"]}
+    conversation = await client.post(
+        "/api/v1/chat/conversations",
+        headers=headers,
+        json={"title": "Q", "file_ids": []},
+    )
+
+    response = await client.post(
+        f"/api/v1/chat/conversations/{conversation.json()['id']}/messages",
+        headers=headers,
+        json={"content": "What is this?"},
+    )
+
+    assert response.status_code == status_code
 
 
 @pytest.mark.asyncio

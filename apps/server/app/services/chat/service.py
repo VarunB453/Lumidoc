@@ -15,7 +15,7 @@ from collections.abc import AsyncIterator
 from typing import Any
 
 from app.core.config import settings
-from app.core.exceptions import NotFoundError
+from app.core.exceptions import ExternalServiceError, GatewayTimeoutError, NotFoundError
 from app.core.logging import get_logger
 from app.integrations.openrouter_client import create_chat_completion, stream_chat_completion
 from app.models.conversation import ConversationModel
@@ -99,12 +99,14 @@ class ChatService:
                 create_chat_completion(messages),
                 timeout=settings.LLM_GENERATION_TIMEOUT_SECONDS,
             )
-        except TimeoutError:
+        except TimeoutError as e:
             logger.exception("llm_timeout")
-            answer_text = "(LLM error: response timed out)"
+            raise GatewayTimeoutError("LLM response timed out.") from e
         except Exception as e:
             logger.exception("llm_failed", error=str(e))
-            answer_text = f"(LLM error: {e})"
+            raise ExternalServiceError(
+                "Unable to complete the chat response."
+            ) from e
 
         sources = chunks_to_meta(chunks)
         ts_refs_meta = refs_to_meta(extract_timestamp_refs(answer_text), file_ids)
@@ -119,16 +121,29 @@ class ChatService:
 
     # ---- SSE streaming ----
     async def stream_answer(
-        self, conv_id: str, user_id: str, question: str
+        self,
+        conv_id: str,
+        user_id: str,
+        question: str,
+        retry_user_message_id: str | None = None,
     ) -> AsyncIterator[dict[str, Any]]:
         """Yields SSE-friendly dicts: {event, data}. Final event saves message."""
         file_ids, chunks, context_str, history_str = await self._gather_inputs(
             conv_id, user_id, question
         )
 
-        user_msg_id = await MessageModel.insert(
-            MessageModel.doc(conv_id, user_id, "user", question)
-        )
+        if retry_user_message_id:
+            user_msg = await MessageModel.find_user_message(
+                retry_user_message_id, conv_id, user_id, question
+            )
+            if not user_msg:
+                raise NotFoundError("Message not found.")
+            user_msg_id = retry_user_message_id
+        else:
+            user_msg_id = await MessageModel.insert(
+                MessageModel.doc(conv_id, user_id, "user", question)
+            )
+        message_count_increment = 1 if retry_user_message_id else 2
         yield {"event": "user_message", "data": {"user_message_id": user_msg_id}}
 
         sources = chunks_to_meta(chunks)
@@ -146,7 +161,9 @@ class ChatService:
                     source_chunks=sources, timestamp_refs=ts_refs_meta,
                 )
             )
-            await ConversationModel.bump(conv_id, increment_messages=2)
+            await ConversationModel.bump(
+                conv_id, increment_messages=message_count_increment
+            )
             return ai_msg_id
 
         try:

@@ -3,11 +3,16 @@ from __future__ import annotations
 
 import pytest
 
-from app.core.exceptions import NotFoundError
+from app.core.exceptions import (
+    ExternalServiceError,
+    GatewayTimeoutError,
+    NotFoundError,
+)
 from app.models.file import FileModel
 from app.services.chat_service import ChatService, chat_service
 from app.services.vector_store import vector_store
 
+_answer = ChatService.answer
 _stream_answer = ChatService.stream_answer
 
 
@@ -63,6 +68,41 @@ async def test_answer_and_history():
 async def test_answer_no_conversation():
     with pytest.raises(NotFoundError):
         await chat_service.answer("507f1f77bcf86cd799439011", "u1", "q?")
+
+
+@pytest.mark.asyncio
+async def test_answer_timeout_raises_gateway_timeout(monkeypatch):
+    async def timed_out_completion(_messages):
+        raise TimeoutError
+
+    monkeypatch.setattr(
+        "app.services.chat.service.create_chat_completion", timed_out_completion
+    )
+    conv = await chat_service.create_conversation("u_answer_timeout", "C", [])
+
+    with pytest.raises(GatewayTimeoutError):
+        await _answer(chat_service, conv["id"], "u_answer_timeout", "Hello?")
+
+    messages = await chat_service.list_messages(conv["id"], "u_answer_timeout")
+    assert [message["role"] for message in messages] == ["user"]
+
+
+@pytest.mark.asyncio
+async def test_answer_upstream_failure_raises_external_service_error(monkeypatch):
+    async def failing_completion(_messages):
+        raise RuntimeError("sensitive upstream diagnostic")
+
+    monkeypatch.setattr(
+        "app.services.chat.service.create_chat_completion", failing_completion
+    )
+    conv = await chat_service.create_conversation("u_answer_failed", "C", [])
+
+    with pytest.raises(ExternalServiceError) as error:
+        await _answer(chat_service, conv["id"], "u_answer_failed", "Hello?")
+
+    assert error.value.message == "Unable to complete the chat response."
+    messages = await chat_service.list_messages(conv["id"], "u_answer_failed")
+    assert [message["role"] for message in messages] == ["user"]
 
 
 @pytest.mark.asyncio
@@ -169,6 +209,54 @@ async def test_stream_answer_persists_timeout(monkeypatch):
     messages = await chat_service.list_messages(conv["id"], "u_stream_timeout")
     assert [message["role"] for message in messages] == ["user", "assistant"]
     assert messages[-1]["content"] == "(LLM error: response timed out)"
+
+
+@pytest.mark.asyncio
+async def test_stream_retry_reuses_persisted_user_message(monkeypatch):
+    async def successful_stream(_messages):
+        yield "answer"
+
+    monkeypatch.setattr(
+        "app.services.chat.service.stream_chat_completion", successful_stream
+    )
+    conv = await chat_service.create_conversation("u_stream_retry", "C", [])
+
+    first_events = [
+        event
+        async for event in _stream_answer(
+            chat_service, conv["id"], "u_stream_retry", "Hello?"
+        )
+    ]
+    user_message_id = next(
+        event["data"]["user_message_id"]
+        for event in first_events
+        if event["event"] == "user_message"
+    )
+
+    retry_events = [
+        event
+        async for event in _stream_answer(
+            chat_service,
+            conv["id"],
+            "u_stream_retry",
+            "Hello?",
+            retry_user_message_id=user_message_id,
+        )
+    ]
+
+    assert next(
+        event["data"]["user_message_id"]
+        for event in retry_events
+        if event["event"] == "user_message"
+    ) == user_message_id
+    messages = await chat_service.list_messages(conv["id"], "u_stream_retry")
+    assert [message["role"] for message in messages] == [
+        "user",
+        "assistant",
+        "assistant",
+    ]
+    updated_conv = await chat_service.get_conversation(conv["id"], "u_stream_retry")
+    assert updated_conv["message_count"] == 3
 
 
 def test_extract_timestamp_refs_mm_ss():

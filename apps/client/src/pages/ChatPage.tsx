@@ -160,36 +160,35 @@ export default function ChatPage() {
       const tempUserId = `${TEMP_USER_PREFIX}${Date.now()}`
       const tempAiId = `${TEMP_AI_PREFIX}${Date.now()}`
 
+      const optimisticUser: Message = {
+        id: tempUserId,
+        conversation_id: id,
+        user_id: 'me',
+        role: 'user',
+        content,
+        source_chunks: [],
+        timestamp_refs: [],
+        attachments,
+        created_at: now,
+      }
+      const pendingAssistant: Message = {
+        id: tempAiId,
+        conversation_id: id,
+        user_id: 'ai',
+        role: 'assistant',
+        content: '',
+        source_chunks: [],
+        timestamp_refs: [],
+        created_at: now,
+        pending: true,
+      }
+
       // Reuse the failed turn's persisted user message when retrying.
-      setMessages((prev) => {
-        const pendingAssistant: Message = {
-          id: tempAiId,
-          conversation_id: id,
-          user_id: 'ai',
-          role: 'assistant',
-          content: '',
-          source_chunks: [],
-          timestamp_refs: [],
-          created_at: now,
-          pending: true,
-        }
-        if (retryUserMessageId) return [...prev, pendingAssistant]
-        return [
-          ...prev,
-          {
-              id: tempUserId,
-              conversation_id: id,
-              user_id: 'me',
-              role: 'user',
-              content,
-              source_chunks: [],
-              timestamp_refs: [],
-              attachments,
-              created_at: now,
-          },
-          pendingAssistant,
-        ]
-      })
+      setMessages((prev) =>
+        retryUserMessageId
+          ? [...prev, pendingAssistant]
+          : [...prev, optimisticUser, pendingAssistant],
+      )
       setIsStreaming(true)
 
       const handle = chatApi.streamMessage(id, content, {
