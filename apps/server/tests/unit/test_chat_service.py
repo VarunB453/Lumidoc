@@ -1,6 +1,8 @@
 """Unit tests for ChatService (with fake LLM + retrieval)."""
 from __future__ import annotations
 
+import asyncio
+
 import pytest
 
 from app.core.exceptions import (
@@ -187,16 +189,23 @@ async def test_stream_answer_persists_partial_response_on_failure(monkeypatch):
     messages = await chat_service.list_messages(conv["id"], "u_stream_partial")
     assert [message["role"] for message in messages] == ["user", "assistant"]
     assert messages[-1]["content"] == "partial response"
+    updated_conv = await chat_service.get_conversation(
+        conv["id"], "u_stream_partial"
+    )
+    assert updated_conv["message_count"] == 2
 
 
 @pytest.mark.asyncio
-async def test_stream_answer_persists_timeout(monkeypatch):
+async def test_stream_timeout_persists_partial_response_and_message_count(monkeypatch):
     async def timed_out_stream(_messages):
-        yield ""
-        raise TimeoutError
+        yield "partial response"
+        await asyncio.sleep(1)
 
     monkeypatch.setattr(
         "app.services.chat.service.stream_chat_completion", timed_out_stream
+    )
+    monkeypatch.setattr(
+        "app.services.chat.service.settings.LLM_GENERATION_TIMEOUT_SECONDS", 0.01
     )
     conv = await chat_service.create_conversation("u_stream_timeout", "C", [])
 
@@ -210,14 +219,28 @@ async def test_stream_answer_persists_timeout(monkeypatch):
 
     error = next(event for event in events if event["event"] == "error")
     assert error["data"]["message"] == "LLM response timed out"
+    assert any(
+        event["event"] == "token" and event["data"]["text"] == "partial response"
+        for event in events
+    )
     messages = await chat_service.list_messages(conv["id"], "u_stream_timeout")
     assert [message["role"] for message in messages] == ["user", "assistant"]
-    assert messages[-1]["content"] == "(LLM error: response timed out)"
+    assert messages[-1]["content"] == "partial response"
+    updated_conv = await chat_service.get_conversation(
+        conv["id"], "u_stream_timeout"
+    )
+    assert updated_conv["message_count"] == 2
 
 
 @pytest.mark.asyncio
 async def test_stream_retry_reuses_persisted_user_message(monkeypatch):
+    stream_calls = 0
+
     async def successful_stream(_messages):
+        nonlocal stream_calls
+        stream_calls += 1
+        if stream_calls == 1:
+            raise RuntimeError("initial response failed")
         yield "answer"
 
     monkeypatch.setattr(
@@ -231,6 +254,7 @@ async def test_stream_retry_reuses_persisted_user_message(monkeypatch):
             chat_service, conv["id"], "u_stream_retry", "Hello?"
         )
     ]
+    assert any(event["event"] == "error" for event in first_events)
     user_message_id = next(
         event["data"]["user_message_id"]
         for event in first_events
@@ -259,8 +283,59 @@ async def test_stream_retry_reuses_persisted_user_message(monkeypatch):
         "assistant",
         "assistant",
     ]
+    assert messages[1]["content"] == (
+        "(LLM error: Unable to complete the chat response.)"
+    )
     updated_conv = await chat_service.get_conversation(conv["id"], "u_stream_retry")
     assert updated_conv["message_count"] == 3
+
+
+@pytest.mark.asyncio
+async def test_stream_timestamp_refs_are_attributed_to_matching_files(monkeypatch):
+    async def fixed_inputs(_self, _conv_id, _user_id, _question):
+        chunks = [
+            {
+                "file_id": "file-a",
+                "chunk_id": "chunk-a",
+                "text": "first media",
+                "score": 0.8,
+                "start_time": 60.0,
+                "end_time": 90.0,
+            },
+            {
+                "file_id": "file-b",
+                "chunk_id": "chunk-b",
+                "text": "second media",
+                "score": 0.9,
+                "start_time": 120.0,
+                "end_time": 150.0,
+            },
+        ]
+        return ["file-a", "file-b"], chunks, "context", "history"
+
+    async def timestamp_stream(_messages):
+        yield "First at 01:10; second at 02:10; invalid at 99:00."
+
+    monkeypatch.setattr(ChatService, "_gather_inputs", fixed_inputs)
+    monkeypatch.setattr(
+        "app.services.chat.service.stream_chat_completion", timestamp_stream
+    )
+    conv = await chat_service.create_conversation("u_stream_timestamps", "C", [])
+
+    events = [
+        event
+        async for event in _stream_answer(
+            chat_service, conv["id"], "u_stream_timestamps", "Summarize both clips."
+        )
+    ]
+
+    done = next(event for event in events if event["event"] == "done")
+    assert [
+        (ref["file_id"], ref["start_time"])
+        for ref in done["data"]["timestamp_refs"]
+    ] == [("file-a", 70.0), ("file-b", 130.0)]
+    messages = await chat_service.list_messages(conv["id"], "u_stream_timestamps")
+    assert messages[-1]["timestamp_refs"] == done["data"]["timestamp_refs"]
 
 
 def test_extract_timestamp_refs_mm_ss():
