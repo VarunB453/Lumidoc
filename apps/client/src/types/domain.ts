@@ -9,6 +9,8 @@ import type {
   TimestampRef,
 } from './api'
 
+export type MessageFeedback = 'up' | 'down'
+
 export interface Message {
   id: string
   conversation_id: string
@@ -17,6 +19,7 @@ export interface Message {
   content: string
   source_chunks: SourceChunk[]
   timestamp_refs: TimestampRef[]
+  feedback?: MessageFeedback | null
   created_at: string
   // Local-only flag to render attachments / voice notes that the user added
   // before the AI replied.

@@ -169,6 +169,17 @@ export const chatApi = {
     })
     return data
   },
+  async setMessageFeedback(
+    convId: string,
+    messageId: string,
+    feedback: 'up' | 'down' | null,
+  ): Promise<{ message_id: string; feedback: 'up' | 'down' | null }> {
+    const { data } = await api.put<{ message_id: string; feedback: 'up' | 'down' | null }>(
+      `/chat/conversations/${convId}/messages/${messageId}/feedback`,
+      { feedback },
+    )
+    return data
+  },
   /**
    * Open an SSE stream for an AI response. Returns a handle that lets the
    * caller close the stream early. Tokens are passed via query string because
