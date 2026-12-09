@@ -174,15 +174,11 @@ def patch_openai(monkeypatch):
         user_msg_id = await MessageModel.insert(user_msg)
         text = "Fake assistant answer at 01:23."
         ts_refs = self._extract_timestamp_refs(text)
-        ts_refs_meta = [
-            {
-                "file_id": (conv.get("file_ids") or [""])[0],
-                "start_time": r["seconds"],
-                "end_time": r["seconds"],
-                "topic": None,
-            }
-            for r in ts_refs
-        ]
+        from app.services.chat.retrieval import refs_to_meta
+
+        ts_refs_meta = refs_to_meta(
+            ts_refs, conv.get("file_ids", []), chunks
+        )
         ai_msg = MessageModel.doc(
             conv_id,
             user_id,

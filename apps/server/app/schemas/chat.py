@@ -28,6 +28,9 @@ class TimestampRef(ORMModel):
     topic: str | None = None
 
 
+MessageFeedback = Literal["up", "down"]
+
+
 class ConversationCreate(ORMModel):
     title: str | None = Field(None, max_length=200)
     file_ids: list[str] = Field(default_factory=list)
@@ -55,6 +58,15 @@ class MessageCreate(ORMModel):
     stream: bool = False
 
 
+class MessageFeedbackRequest(ORMModel):
+    feedback: MessageFeedback | None
+
+
+class MessageFeedbackResponse(ORMModel):
+    message_id: str
+    feedback: MessageFeedback | None
+
+
 class MessagePublic(ORMModel):
     id: str
     conversation_id: str
@@ -63,6 +75,7 @@ class MessagePublic(ORMModel):
     content: str
     source_chunks: list[SourceChunk] = Field(default_factory=list)
     timestamp_refs: list[TimestampRef] = Field(default_factory=list)
+    feedback: MessageFeedback | None = None
     created_at: datetime
 
 

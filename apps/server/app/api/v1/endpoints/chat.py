@@ -7,13 +7,17 @@ from collections.abc import AsyncIterator
 from fastapi import APIRouter, Depends, Query, status
 from sse_starlette.sse import EventSourceResponse
 
+from app.core.exceptions import NotFoundError
 from app.core.logging import get_logger
 from app.middleware.auth import get_current_user_id
+from app.models.message import MessageModel
 from app.schemas.chat import (
     ConversationCreate,
     ConversationPublic,
     ConversationUpdate,
     MessageCreate,
+    MessageFeedbackRequest,
+    MessageFeedbackResponse,
     MessagePublic,
 )
 from app.schemas.common import MessageResponse
@@ -100,6 +104,27 @@ async def send_message(
 ) -> MessagePublic:
     ai_msg, _ = await chat_service.answer(conv_id, user_id, payload.content)
     return MessagePublic.model_validate(ai_msg)
+
+
+@router.put(
+    "/conversations/{conv_id}/messages/{message_id}/feedback",
+    response_model=MessageFeedbackResponse,
+)
+async def set_message_feedback(
+    conv_id: str,
+    message_id: str,
+    payload: MessageFeedbackRequest,
+    user_id: str = Depends(get_current_user_id),
+) -> MessageFeedbackResponse:
+    await chat_service.get_conversation(conv_id, user_id)
+    if not await MessageModel.set_feedback(
+        message_id, conv_id, user_id, payload.feedback
+    ):
+        raise NotFoundError("Assistant message not found.")
+    return MessageFeedbackResponse(
+        message_id=message_id,
+        feedback=payload.feedback,
+    )
 
 
 @router.get("/conversations/{conv_id}/messages/stream")

@@ -95,15 +95,39 @@ def chunks_to_meta(chunks: list[dict[str, Any]]) -> list[dict[str, Any]]:
 
 
 def refs_to_meta(
-    timestamp_refs: list[dict[str, Any]], file_ids: list[str]
+    timestamp_refs: list[dict[str, Any]],
+    file_ids: list[str],
+    chunks: list[dict[str, Any]] | None = None,
 ) -> list[dict[str, Any]]:
-    fid = file_ids[0] if file_ids else ""
-    return [
-        {
-            "file_id": fid,
-            "start_time": r["seconds"],
-            "end_time": r["seconds"],
-            "topic": None,
-        }
-        for r in timestamp_refs
-    ]
+    """Link inline timestamps to retrieved media chunks covering those times."""
+    allowed_file_ids = set(file_ids)
+    timed_chunks = chunks or []
+    refs: list[dict[str, Any]] = []
+    for ref in timestamp_refs:
+        seconds = ref["seconds"]
+        matching_chunks = [
+            chunk
+            for chunk in timed_chunks
+            if chunk.get("file_id") in allowed_file_ids
+            and chunk.get("start_time") is not None
+            and chunk.get("end_time") is not None
+            and chunk["start_time"] <= seconds <= chunk["end_time"]
+        ]
+        if matching_chunks:
+            source_chunk = max(
+                matching_chunks, key=lambda chunk: chunk.get("score") or 0.0
+            )
+            file_id = source_chunk["file_id"]
+        elif len(file_ids) == 1:
+            file_id = file_ids[0]
+        else:
+            file_id = ""
+        refs.append(
+            {
+                "file_id": file_id,
+                "start_time": seconds,
+                "end_time": seconds,
+                "topic": None,
+            }
+        )
+    return refs

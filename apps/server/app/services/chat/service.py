@@ -111,7 +111,9 @@ class ChatService:
             ) from e
 
         sources = chunks_to_meta(chunks)
-        ts_refs_meta = refs_to_meta(extract_timestamp_refs(answer_text), file_ids)
+        ts_refs_meta = refs_to_meta(
+            extract_timestamp_refs(answer_text), file_ids, chunks
+        )
         ai_msg = MessageModel.doc(
             conv_id, user_id, "assistant", answer_text,
             source_chunks=sources, timestamp_refs=ts_refs_meta,
@@ -156,7 +158,9 @@ class ChatService:
         full_text = ""
 
         async def persist_assistant(content: str) -> str:
-            ts_refs_meta = refs_to_meta(extract_timestamp_refs(content), file_ids)
+            ts_refs_meta = refs_to_meta(
+                extract_timestamp_refs(content), file_ids, chunks
+            )
             ai_msg_id = await MessageModel.insert(
                 MessageModel.doc(
                     conv_id, user_id, "assistant", content,
@@ -199,7 +203,9 @@ class ChatService:
             }
             return
 
-        ts_refs_meta = refs_to_meta(extract_timestamp_refs(full_text), file_ids)
+        ts_refs_meta = refs_to_meta(
+            extract_timestamp_refs(full_text), file_ids, chunks
+        )
         ai_msg_id = await persist_assistant(full_text)
         yield {
             "event": "done",
