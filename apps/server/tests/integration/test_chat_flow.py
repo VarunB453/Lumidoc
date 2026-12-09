@@ -71,6 +71,42 @@ async def test_send_message_and_history(client, auth_headers):
 
 
 @pytest.mark.asyncio
+async def test_message_feedback_is_persisted_and_can_be_removed(client, auth_headers):
+    headers = {"Authorization": auth_headers["Authorization"]}
+    conversation = await client.post(
+        "/api/v1/chat/conversations",
+        headers=headers,
+        json={"title": "Feedback", "file_ids": []},
+    )
+    conv_id = conversation.json()["id"]
+    answer = await client.post(
+        f"/api/v1/chat/conversations/{conv_id}/messages",
+        headers=headers,
+        json={"content": "Hello?"},
+    )
+    message_id = answer.json()["id"]
+    url = (
+        f"/api/v1/chat/conversations/{conv_id}/messages/"
+        f"{message_id}/feedback"
+    )
+
+    response = await client.put(url, headers=headers, json={"feedback": "up"})
+    assert response.status_code == 200
+    assert response.json()["feedback"] == "up"
+
+    messages = await client.get(
+        f"/api/v1/chat/conversations/{conv_id}/messages", headers=headers
+    )
+    assert next(item for item in messages.json() if item["id"] == message_id)[
+        "feedback"
+    ] == "up"
+
+    response = await client.put(url, headers=headers, json={"feedback": None})
+    assert response.status_code == 200
+    assert response.json()["feedback"] is None
+
+
+@pytest.mark.asyncio
 @pytest.mark.parametrize(
     ("exception", "status_code"),
     [

@@ -49,12 +49,21 @@ def test_chunks_to_meta_truncates_text():
     assert meta[0]["score"] == 0.9
 
 
-def test_refs_to_meta_uses_first_file_id():
+def test_refs_to_meta_uses_matching_source_chunk():
     refs = [{"seconds": 12.0}, {"seconds": 30.0}]
-    meta = retrieval.refs_to_meta(refs, ["fileA", "fileB"])
-    assert all(m["file_id"] == "fileA" for m in meta)
+    chunks = [
+        {"file_id": "fileA", "start_time": 10.0, "end_time": 20.0, "score": 0.8},
+        {"file_id": "fileB", "start_time": 25.0, "end_time": 35.0, "score": 0.9},
+    ]
+    meta = retrieval.refs_to_meta(refs, ["fileA", "fileB"], chunks)
+    assert [item["file_id"] for item in meta] == ["fileA", "fileB"]
     assert meta[0]["start_time"] == 12.0
     assert meta[0]["topic"] is None
+
+
+def test_refs_to_meta_leaves_ambiguous_source_unlinked():
+    meta = retrieval.refs_to_meta([{"seconds": 5.0}], ["fileA", "fileB"])
+    assert meta[0]["file_id"] == ""
 
 
 def test_refs_to_meta_empty_file_ids():
