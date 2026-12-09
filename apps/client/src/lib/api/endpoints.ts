@@ -139,6 +139,13 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
+function getHttpStatus(error: unknown): number | undefined {
+  if (!isRecord(error) || !isRecord(error.response)) return undefined
+  return typeof error.response.status === 'number'
+    ? error.response.status
+    : undefined
+}
+
 function isOptionalFiniteNumber(
   value: Record<string, unknown>,
   key: string,
@@ -156,7 +163,9 @@ function isSourceChunk(value: unknown): value is SourceChunk {
   return (
     isRecord(value) &&
     typeof value.file_id === 'string' &&
+    value.file_id.trim().length > 0 &&
     typeof value.chunk_id === 'string' &&
+    value.chunk_id.trim().length > 0 &&
     typeof value.text === 'string' &&
     typeof value.score === 'number' &&
     Number.isFinite(value.score) &&
@@ -174,7 +183,7 @@ function isTimestampRef(value: unknown): value is TimestampRef {
   return (
     isRecord(value) &&
     typeof value.file_id === 'string' &&
-    value.file_id.length > 0 &&
+    value.file_id.trim().length > 0 &&
     typeof value.start_time === 'number' &&
     Number.isFinite(value.start_time) &&
     value.start_time >= 0 &&
@@ -247,10 +256,10 @@ export const chatApi = {
     messageId: string,
     feedback: 'up' | 'down' | null,
   ): Promise<{ message_id: string; feedback: 'up' | 'down' | null }> {
-    const { data } = await api.put<{ message_id: string; feedback: 'up' | 'down' | null }>(
-      `/chat/conversations/${convId}/messages/${messageId}/feedback`,
-      { feedback },
-    )
+    const { data } = await api.put<{
+      message_id: string
+      feedback: 'up' | 'down' | null
+    }>(`/chat/conversations/${convId}/messages/${messageId}/feedback`, { feedback })
     return data
   },
   /**
@@ -325,10 +334,7 @@ export const chatApi = {
       })
       es.addEventListener('sources', (e: MessageEvent) => {
         const data = safeParse(e.data)
-        if (
-          !isRecord(data) ||
-          !isSourceChunkArray(data.chunks)
-        ) {
+        if (!isRecord(data) || !isSourceChunkArray(data.chunks)) {
           invalidResponse()
           return
         }
@@ -379,7 +385,7 @@ export const chatApi = {
     // Proactively refresh the access token if it is expired or about to expire
     // (within 60 s). EventSource cannot send Authorization headers so the token
     // travels as a query param — a stale token causes an immediate 401.
-    const getValidToken = async (): Promise<string> => {
+    const getValidToken = async (): Promise<string | null> => {
       const raw = tokenStore.getAccess()
       if (raw) {
         try {
@@ -396,7 +402,7 @@ export const chatApi = {
       // Token is missing, expired, or expiring soon — refresh using the shared
       // axios instance (interceptors already handle token storage).
       const refreshToken = tokenStore.getRefresh()
-      if (!refreshToken) return ''
+      if (!refreshToken) return null
       try {
         const { data } = await api.post<{
           access_token: string
@@ -406,10 +412,11 @@ export const chatApi = {
         }>('/auth/refresh', { refresh_token: refreshToken })
         tokenStore.set(data)
         return data.access_token
-      } catch {
-        // Refresh failed — tokens are cleared by the response interceptor,
-        // which will also redirect to /login.
-        return ''
+      } catch (error) {
+        if (getHttpStatus(error) === 401 || getHttpStatus(error) === 403) {
+          return null
+        }
+        throw error
       }
     }
 
@@ -422,7 +429,7 @@ export const chatApi = {
         openStream(token)
       })
       .catch(() => {
-        fail('Unable to authenticate the chat stream. Please sign in again.')
+        fail('Connection lost.')
       })
 
     return { close }

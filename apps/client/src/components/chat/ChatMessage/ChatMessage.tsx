@@ -466,7 +466,9 @@ export default function ChatMessage({ message, index, onTimestampClick, onRetry 
           <button
             onClick={() => handleFeedback('up')}
             aria-pressed={feedback === 'up'}
-            disabled={isSavingFeedback || message.pending || message.id.startsWith('temp-')}
+            disabled={
+              isSavingFeedback || message.pending || message.id.startsWith('temp-')
+            }
             className="w-7 h-7 rounded-lg flex items-center justify-center transition-colors hover:bg-white/5"
             aria-label="Thumbs up"
             style={{ color: feedback === 'up' ? '#E8622A' : '#8A8A7A' }}
@@ -476,7 +478,9 @@ export default function ChatMessage({ message, index, onTimestampClick, onRetry 
           <button
             onClick={() => handleFeedback('down')}
             aria-pressed={feedback === 'down'}
-            disabled={isSavingFeedback || message.pending || message.id.startsWith('temp-')}
+            disabled={
+              isSavingFeedback || message.pending || message.id.startsWith('temp-')
+            }
             className="w-7 h-7 rounded-lg flex items-center justify-center transition-colors hover:bg-white/5"
             aria-label="Thumbs down"
             style={{ color: feedback === 'down' ? '#E8622A' : '#8A8A7A' }}

@@ -285,7 +285,11 @@ export default function ChatPage() {
         ids.includes(file.id) &&
         (file.file_type === 'audio' || file.file_type === 'video'),
     )
-    return mediaFiles.find((file) => file.id === activeMediaFileId) ?? mediaFiles[0] ?? null
+    return (
+      mediaFiles.find((file) => file.id === activeMediaFileId) ??
+      mediaFiles[0] ??
+      null
+    )
   }, [activeMediaFileId, conversation?.file_ids, files])
 
   const playerRef = useRef<HTMLAudioElement | HTMLVideoElement>(null)
