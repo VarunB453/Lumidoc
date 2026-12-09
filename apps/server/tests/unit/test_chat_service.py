@@ -199,7 +199,7 @@ async def test_stream_answer_persists_partial_response_on_failure(monkeypatch):
 async def test_stream_timeout_persists_partial_response_and_message_count(monkeypatch):
     async def timed_out_stream(_messages):
         yield "partial response"
-        await asyncio.sleep(1)
+        await asyncio.Event().wait()
 
     monkeypatch.setattr(
         "app.services.chat.service.stream_chat_completion", timed_out_stream
