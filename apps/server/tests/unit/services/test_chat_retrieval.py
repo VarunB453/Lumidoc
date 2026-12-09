@@ -61,14 +61,14 @@ def test_refs_to_meta_uses_matching_source_chunk():
     assert meta[0]["topic"] is None
 
 
-def test_refs_to_meta_leaves_ambiguous_source_unlinked():
+def test_refs_to_meta_drops_timestamps_outside_source_chunks():
     meta = retrieval.refs_to_meta([{"seconds": 5.0}], ["fileA", "fileB"])
-    assert meta[0]["file_id"] == ""
+    assert meta == []
 
 
-def test_refs_to_meta_keeps_single_file_fallback():
+def test_refs_to_meta_drops_timestamps_outside_single_source_chunk():
     meta = retrieval.refs_to_meta([{"seconds": 5.0}], ["fileA"])
-    assert meta[0]["file_id"] == "fileA"
+    assert meta == []
 
 
 def test_refs_to_meta_empty_file_ids():

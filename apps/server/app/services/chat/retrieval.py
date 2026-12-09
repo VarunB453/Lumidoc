@@ -113,15 +113,12 @@ def refs_to_meta(
             and chunk.get("end_time") is not None
             and chunk["start_time"] <= seconds <= chunk["end_time"]
         ]
-        if matching_chunks:
-            source_chunk = max(
-                matching_chunks, key=lambda chunk: chunk.get("score") or 0.0
-            )
-            file_id = source_chunk["file_id"]
-        elif len(file_ids) == 1:
-            file_id = file_ids[0]
-        else:
-            file_id = ""
+        if not matching_chunks:
+            continue
+        source_chunk = max(
+            matching_chunks, key=lambda chunk: chunk.get("score") or 0.0
+        )
+        file_id = source_chunk["file_id"]
         refs.append(
             {
                 "file_id": file_id,
