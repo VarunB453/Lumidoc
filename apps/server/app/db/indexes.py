@@ -44,6 +44,19 @@ TIMESTAMPS_INDEXES = [
     ),
 ]
 
+DOCUMENT_CHUNKS_INDEXES = [
+    IndexModel(
+        [("user_id", ASCENDING), ("file_id", ASCENDING), ("chunk_id", ASCENDING)],
+        unique=True,
+        name="uniq_document_chunk",
+    ),
+    IndexModel(
+        [("user_id", ASCENDING), ("text", "text")],
+        default_language="none",
+        name="document_chunks_user_text",
+    ),
+]
+
 # Mapping of collection name -> indexes for programmatic use.
 ALL_INDEXES: dict[str, list[IndexModel]] = {
     "users": USERS_INDEXES,
@@ -52,4 +65,5 @@ ALL_INDEXES: dict[str, list[IndexModel]] = {
     "messages": MESSAGES_INDEXES,
     "summaries": SUMMARIES_INDEXES,
     "timestamp_entries": TIMESTAMPS_INDEXES,
+    "document_chunks": DOCUMENT_CHUNKS_INDEXES,
 }

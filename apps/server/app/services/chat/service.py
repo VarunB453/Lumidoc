@@ -77,8 +77,22 @@ class ChatService:
         if not conv:
             raise NotFoundError("Conversation not found.")
         file_ids = conv.get("file_ids", []) or []
-        chunks = await retrieve(user_id, file_ids, question, top_k=self.TOP_K)
         history = await MessageModel.recent_history(conv_id, limit=self.HISTORY_TURNS)
+        previous_question = next(
+            (
+                message.get("content", "")
+                for message in reversed(history)
+                if message.get("role") == "user"
+            ),
+            None,
+        )
+        chunks = await retrieve(
+            user_id,
+            file_ids,
+            question,
+            top_k=self.TOP_K,
+            previous_question=previous_question,
+        )
         return file_ids, chunks, format_context(chunks), format_history(history)
 
     # ---- non-streaming answer ----

@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import Any
 
 from app.core.logging import get_logger
+from app.models.document_chunk import DocumentChunkModel
 from app.models.file import FileModel
 from app.services.embedding_service import embedding_service
 from app.services.pdf_service import pdf_service
@@ -36,9 +37,25 @@ async def process_pdf(file_id: str, user_id: str) -> dict[str, Any]:
             return {"file_id": file_id, "status": "failed", "chunks": 0}
 
         texts = [c["text"] for c in chunks]
-        metadatas = [{"page": c["page"]} for c in chunks]
+        metadatas = [
+            {
+                "page": c["page"],
+                "section": c.get("section"),
+                "content_type": c.get("content_type", "text"),
+                "chunk_index": c.get("chunk_index"),
+            }
+            for c in chunks
+        ]
         vectors = await embedding_service.embed_texts(texts)
-        await vector_store.upsert(user_id, file_id, vectors, texts, metadatas)
+        chunk_ids = await vector_store.upsert(user_id, file_id, vectors, texts, metadatas)
+        await DocumentChunkModel.replace_for_file(
+            user_id,
+            file_id,
+            [
+                {"chunk_id": chunk_id, "text": chunk["text"], **metadata}
+                for chunk_id, chunk, metadata in zip(chunk_ids, chunks, metadatas, strict=True)
+            ],
+        )
 
         await FileModel.update_status(
             file_id, "ready", extra={"page_count": len(pages)}

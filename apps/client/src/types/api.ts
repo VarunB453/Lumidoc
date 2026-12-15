@@ -67,6 +67,10 @@ export interface SourceChunk {
   start_time?: number | null
   end_time?: number | null
   page?: number | null
+  section?: string | null
+  content_type?: string | null
+  chunk_index?: number | null
+  hybrid_score?: number
 }
 
 export interface TimestampRef {

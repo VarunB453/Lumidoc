@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import Any
 
 from app.core.logging import get_logger
+from app.models.document_chunk import DocumentChunkModel
 from app.models.file import FileModel
 from app.services.embedding_service import embedding_service
 from app.services.storage_service import storage_service
@@ -38,10 +39,24 @@ async def process_audio(file_id: str, user_id: str) -> dict[str, Any]:
         chunks = transcription_service.chunk_segments(segments)
         texts = [c["text"] for c in chunks]
         metadatas = [
-            {"start_time": c["start_time"], "end_time": c["end_time"]} for c in chunks
+            {
+                "start_time": c["start_time"],
+                "end_time": c["end_time"],
+                "content_type": "transcript",
+                "chunk_index": i,
+            }
+            for i, c in enumerate(chunks)
         ]
         vectors = await embedding_service.embed_texts(texts)
-        await vector_store.upsert(user_id, file_id, vectors, texts, metadatas)
+        chunk_ids = await vector_store.upsert(user_id, file_id, vectors, texts, metadatas)
+        await DocumentChunkModel.replace_for_file(
+            user_id,
+            file_id,
+            [
+                {"chunk_id": chunk_id, "text": chunk["text"], **metadata}
+                for chunk_id, chunk, metadata in zip(chunk_ids, chunks, metadatas, strict=True)
+            ],
+        )
 
         await FileModel.update_status(
             file_id,

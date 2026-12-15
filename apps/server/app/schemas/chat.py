@@ -19,6 +19,10 @@ class SourceChunk(ORMModel):
     start_time: float | None = None
     end_time: float | None = None
     page: int | None = None
+    section: str | None = None
+    content_type: str | None = None
+    chunk_index: int | None = None
+    hybrid_score: float = 0.0
 
 
 class TimestampRef(ORMModel):

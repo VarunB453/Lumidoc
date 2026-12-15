@@ -92,6 +92,20 @@ async def ensure_indexes() -> None:
             ),
         ]
     )
+    await db["document_chunks"].create_indexes(
+        [
+            IndexModel(
+                [("user_id", ASCENDING), ("file_id", ASCENDING), ("chunk_id", ASCENDING)],
+                unique=True,
+                name="uniq_document_chunk",
+            ),
+            IndexModel(
+                [("user_id", ASCENDING), ("text", "text")],
+                default_language="none",
+                name="document_chunks_user_text",
+            ),
+        ]
+    )
     logger.info("mongodb_indexes_ensured")
 
 
@@ -117,6 +131,10 @@ def get_summaries() -> AsyncIOMotorCollection:
 
 def get_timestamps() -> AsyncIOMotorCollection:
     return MongoDB.get_collection("timestamp_entries")
+
+
+def get_document_chunks() -> AsyncIOMotorCollection:
+    return MongoDB.get_collection("document_chunks")
 
 
 def serialize_mongo(doc: dict[str, Any] | None) -> dict[str, Any] | None:

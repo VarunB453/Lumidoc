@@ -13,6 +13,7 @@ from fastapi import UploadFile
 from app.core.config import settings
 from app.core.exceptions import NotFoundError, ValidationError
 from app.core.logging import get_logger
+from app.models.document_chunk import DocumentChunkModel
 from app.models.file import FileModel
 from app.services.storage_service import storage_service
 from app.services.vector_store import vector_store
@@ -139,8 +140,9 @@ class FileService:
         # Best-effort: remove the vector namespace.
         try:
             await vector_store.delete_namespace(user_id, file_id)
+            await DocumentChunkModel.delete_for_file(user_id, file_id)
         except Exception as e:
-            logger.warning("vector_delete_failed", file_id=file_id, error=str(e))
+            logger.warning("file_index_delete_failed", file_id=file_id, error=str(e))
 
     async def download_url(self, file_id: str, user_id: str) -> str:
         doc = await self.get(file_id, user_id)

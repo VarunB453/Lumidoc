@@ -370,6 +370,10 @@ export default function ChatMessage({ message, index, onTimestampClick, onRetry 
                         borderColor: 'rgba(255, 255, 255, 0.05)',
                       }}
                     >
+                      <p className="mb-1 font-mono text-primary">[chunk {i + 1}]</p>
+                      {chunk.section && (
+                        <p className="mb-1 text-text-primary font-medium">{chunk.section}</p>
+                      )}
                       <p className="text-text-muted line-clamp-3 font-body">{chunk.text}</p>
                       {chunk.page != null && (
                         <span className="text-primary font-mono">Page {chunk.page}</span>

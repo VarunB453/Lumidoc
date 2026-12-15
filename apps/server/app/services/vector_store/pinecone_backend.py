@@ -40,6 +40,7 @@ class PineconeBackend:
             for i, vid in enumerate(ids):
                 md = dict(metadatas[i]) if metadatas else {}
                 md["text"] = texts[i]
+                md["chunk_id"] = vid
                 items.append({"id": vid, "values": vectors[i], "metadata": md})
             idx.upsert(vectors=items, namespace=namespace)
             return ids
