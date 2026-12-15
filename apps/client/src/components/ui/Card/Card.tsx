@@ -11,12 +11,12 @@ export default function Card({ className, glass = false, hover = false, children
       className={cn(
         'rounded-2xl transition-all duration-200',
         glass ? 'glass' : '',
-        hover && 'hover:-translate-y-0.5 hover:shadow-soft-lg cursor-pointer',
+        hover && 'hover:-translate-y-0.5 hover:border-white/[0.12] hover:shadow-soft-lg',
         className
       )}
       style={{
-        backgroundColor: '#0A0A0A',
-        border: '1px solid rgba(255, 255, 255, 0.06)',
+        backgroundColor: 'var(--app-surface-1)',
+        border: '1px solid var(--app-border)',
       }}
       {...props}
     >

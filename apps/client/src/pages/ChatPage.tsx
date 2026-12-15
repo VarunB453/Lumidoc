@@ -449,10 +449,10 @@ export default function ChatPage() {
   }
 
   return (
-    <MainLayout className="flex flex-col h-screen">
-      <div className="flex items-center justify-between px-6 py-4 backdrop-blur-sm" style={{ backgroundColor: 'rgba(10, 10, 10, 0.9)', borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-full flex items-center justify-center" style={{ backgroundColor: 'rgba(232, 98, 42, 0.15)' }}>
+    <MainLayout className="flex min-h-[calc(100dvh-68px)] flex-col md:h-screen">
+      <div className="flex min-h-[72px] items-center justify-between gap-3 border-b border-white/[0.07] bg-[#17191C]/95 px-4 py-3 backdrop-blur-sm sm:px-6">
+        <div className="flex min-w-0 items-center gap-3">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/[0.12]">
             <Sparkles className="w-5 h-5" style={{ color: '#E8622A' }} />
           </div>
           <div>
@@ -486,7 +486,7 @@ export default function ChatPage() {
               </form>
             ) : (
               <div className="flex items-center gap-1">
-                <h2 className="font-semibold" style={{ color: '#F2F0E8' }}>
+                <h2 className="max-w-[45vw] truncate font-semibold text-text-primary sm:max-w-[480px]">
                   {conversation?.title || 'Conversation'}
                 </h2>
                 <button
@@ -511,7 +511,7 @@ export default function ChatPage() {
                 </button>
               </div>
             )}
-            <p className="text-xs" style={{ color: '#8A8A7A' }}>
+            <p className="text-xs text-text-muted">
               {(conversation?.message_count ?? messages.length)} messages
               {isStreaming && (
                 <span className="ml-2 inline-flex items-center gap-1" style={{ color: '#E8622A' }}>
@@ -521,7 +521,7 @@ export default function ChatPage() {
             </p>
           </div>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex shrink-0 items-center gap-1 sm:gap-2">
           <button
             onClick={() => navigate('/files')}
             className="w-9 h-9 rounded-lg flex items-center justify-center transition-colors hover:bg-white/5"
@@ -544,7 +544,8 @@ export default function ChatPage() {
 
       {/* Media player surface (when audio/video attached) */}
       {playableFile && mediaUrl && mediaUrlFileId === playableFile.id && (
-        <div className="px-6 py-3" style={{ backgroundColor: 'rgba(10, 10, 10, 0.8)', borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
+        <div className="border-b border-white/[0.07] bg-[#17191C] px-4 py-3 sm:px-6">
+          <p className="mb-2 truncate text-xs font-medium text-text-muted">{playableFile.original_name}</p>
           {playableFile.file_type === 'video' ? (
             <video
               key={playableFile.id}
@@ -552,7 +553,7 @@ export default function ChatPage() {
               src={mediaUrl}
               controls
               onLoadedMetadata={handleMediaLoadedMetadata}
-              className="w-full max-h-72 rounded-xl bg-black"
+              className="max-h-56 w-full rounded-xl bg-black sm:max-h-72"
             />
           ) : (
             <audio
@@ -570,7 +571,7 @@ export default function ChatPage() {
         <div
           role="alert"
           className="flex items-center justify-between gap-4 px-6 py-3 text-sm"
-          style={{ backgroundColor: 'rgba(10, 10, 10, 0.8)', borderBottom: '1px solid rgba(255,255,255,0.05)', color: '#F2F0E8' }}
+          style={{ backgroundColor: 'rgba(23, 25, 28, 0.95)', borderBottom: '1px solid rgba(255,255,255,0.07)', color: '#F4F3EF' }}
         >
           <span>Unable to load {playableFile.original_name}: {mediaError}</span>
           <button
@@ -582,7 +583,7 @@ export default function ChatPage() {
         </div>
       )}
 
-      <div className="flex-1 overflow-y-auto p-6 scrollbar-thin">
+      <div className="min-h-0 flex-1 overflow-y-auto p-4 scrollbar-thin sm:p-6">
         {isLoading ? (
           <div className="flex items-center justify-center h-full">
             <TypingIndicator />
@@ -590,13 +591,13 @@ export default function ChatPage() {
         ) : messages.length === 0 ? (
           <div className="flex items-center justify-center h-full">
             <div className="text-center">
-              <div className="w-16 h-16 rounded-2xl flex items-center justify-center mx-auto mb-4" style={{ backgroundColor: 'rgba(232, 98, 42, 0.1)' }}>
+              <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-primary/[0.1]">
                 <Sparkles className="w-8 h-8" style={{ color: '#E8622A' }} />
               </div>
-              <h3 className="text-lg font-semibold mb-2" style={{ color: '#F2F0E8' }}>
+              <h3 className="mb-2 text-lg font-semibold text-text-primary">
                 Start a conversation
               </h3>
-              <p className="text-sm max-w-sm" style={{ color: '#8A8A7A' }}>
+              <p className="max-w-sm text-sm text-text-muted">
                 Ask questions about your uploaded files or start a new topic.
               </p>
             </div>
@@ -630,7 +631,7 @@ export default function ChatPage() {
         )}
       </div>
 
-      <div className="px-6 py-4 backdrop-blur-sm" style={{ backgroundColor: 'rgba(10, 10, 10, 0.9)', borderTop: '1px solid rgba(255,255,255,0.05)' }}>
+      <div className="border-t border-white/[0.07] bg-[#17191C]/95 px-4 py-3 backdrop-blur-sm sm:px-6 sm:py-4">
         <div className="max-w-3xl mx-auto">
           <AnimatePresence>
             {openPanel === 'files' && (

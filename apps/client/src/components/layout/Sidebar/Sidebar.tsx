@@ -8,8 +8,9 @@ import {
   ChevronDown,
   Plus,
   LogOut,
-  Zap,
+  MessageSquarePlus,
   CheckSquare,
+  Upload,
 } from 'lucide-react'
 import { useStore } from '@/store'
 import { cn } from '@/lib/utils'
@@ -18,7 +19,8 @@ import toast from 'react-hot-toast'
 
 const navItems = [
   { icon: Home, label: 'Home', path: '/dashboard' },
-  { icon: CheckSquare, label: 'Remember', path: '/files' },
+  { icon: CheckSquare, label: 'Library', path: '/files' },
+  { icon: Upload, label: 'Upload', path: '/upload' },
   { icon: Settings, label: 'Settings', path: '/settings' },
 ]
 
@@ -86,7 +88,7 @@ export default function Sidebar() {
       <div className="mb-4">
         <h3
           className="text-[11px] font-bold uppercase tracking-wider mb-2 px-3"
-          style={{ color: '#E8622A' }}
+          style={{ color: '#F0845A' }}
         >
           {label}
         </h3>
@@ -135,11 +137,9 @@ export default function Sidebar() {
 
   return (
     <aside
-      className="fixed left-0 top-0 h-full z-40 flex flex-col overflow-hidden transition-[width] duration-300 ease-[cubic-bezier(0.4,0,0.2,1)]"
+      className="app-sidebar fixed left-0 top-0 z-40 hidden h-full flex-col overflow-hidden transition-[width] duration-300 ease-[cubic-bezier(0.4,0,0.2,1)] md:flex"
       style={{
         width: sidebarCollapsed ? 60 : 240,
-        backgroundColor: 'rgba(0, 0, 0, 0.97)',
-        borderRight: '1px solid rgba(255, 255, 255, 0.05)',
       }}
     >
       {/* Logo + New button */}
@@ -150,8 +150,8 @@ export default function Sidebar() {
               className="w-3 h-3 rounded-full flex-shrink-0"
               style={{ backgroundColor: '#E8622A' }}
             />
-            <span className="text-xs font-medium" style={{ color: '#5A5A4E' }}>
-              LumiDoc
+            <span className="text-sm font-semibold tracking-tight" style={{ color: '#F4F3EF' }}>
+              Lumidoc
             </span>
           </div>
         )}
@@ -186,10 +186,10 @@ export default function Sidebar() {
               border: '1px solid rgba(255, 255, 255, 0.1)',
             }}
           >
-            <span className="text-sm font-semibold" style={{ color: '#F2F0E8' }}>
-              NEW
+            <span className="text-sm font-medium" style={{ color: '#F4F3EF' }}>
+              New conversation
             </span>
-            <Zap className="w-4 h-4" style={{ color: '#E8622A' }} />
+            <MessageSquarePlus className="w-4 h-4" style={{ color: '#E8622A' }} />
           </button>
         )}
       </div>
@@ -209,6 +209,7 @@ export default function Sidebar() {
                   ? 'bg-white/[0.06]'
                   : 'hover:bg-white/[0.03]',
               )}
+              aria-current={isActive ? 'page' : undefined}
               style={{
                 border: isActive ? '1px solid rgba(255, 255, 255, 0.08)' : '1px solid transparent',
               }}
@@ -301,5 +302,28 @@ export default function Sidebar() {
         )}
       </div>
     </aside>
+    <nav
+      aria-label="Primary navigation"
+      className="mobile-bottom-nav fixed inset-x-0 bottom-0 z-40 grid grid-cols-4 border-t border-white/[0.08] bg-[#17191C]/95 backdrop-blur-xl md:hidden"
+    >
+      {navItems.map((item) => {
+        const isActive = location.pathname === item.path
+        return (
+          <button
+            key={item.path}
+            type="button"
+            onClick={() => handleNavClick(item)}
+            aria-current={isActive ? 'page' : undefined}
+            className={cn(
+              'flex min-h-16 flex-col items-center justify-center gap-1 text-[10px] font-medium transition-colors',
+              isActive ? 'text-[#F0845A]' : 'text-[#A2A3A6] hover:text-[#F4F3EF]',
+            )}
+          >
+            <item.icon className="h-[18px] w-[18px]" aria-hidden="true" />
+            {item.label}
+          </button>
+        )
+      })}
+    </nav>
   )
 }
