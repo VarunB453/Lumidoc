@@ -6,6 +6,7 @@ unit tests can import without spinning up the LLM.
 """
 from __future__ import annotations
 
+import asyncio
 import re
 import time
 from typing import Any
@@ -94,8 +95,6 @@ async def _retrieve_candidates(
     query_vector: list[float],
     top_k: int,
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
-    import asyncio
-
     return await asyncio.gather(
         vector_store.search(user_id, file_ids, query_vector, top_k=top_k * 3),
         DocumentChunkModel.search(user_id, file_ids, query, limit=top_k * 3),

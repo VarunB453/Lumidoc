@@ -361,7 +361,7 @@ export default function ChatMessage({ message, index, onTimestampClick, onRetry 
                   {message.source_chunks.length} source(s)
                 </summary>
                 <div className="mt-2 space-y-2">
-                  {message.source_chunks.slice(0, 5).map((chunk, i) => (
+                  {message.source_chunks.map((chunk, i) => (
                     <div
                       key={chunk.chunk_id || i}
                       className="p-2 rounded-lg border"
