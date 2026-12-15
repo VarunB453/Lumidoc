@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion'
-import { User, Play, FileText, Music, Video, Copy, ThumbsUp, ThumbsDown } from 'lucide-react'
+import { User, Play, FileText, Music, Video, Copy, ThumbsUp, ThumbsDown, Sparkles } from 'lucide-react'
 import ReactMarkdown from 'react-markdown'
 import { useEffect, useState } from 'react'
 import { chatApi, extractError } from '@/lib/api'
@@ -8,120 +8,10 @@ import type { Message, TimestampRef } from '@/types'
 import { format } from 'date-fns'
 import toast from 'react-hot-toast'
 
-/* ─── Animated AI Orb Icon (3D morphing blue shapes) ─── */
 function AnimatedAIOrb() {
   return (
-    <div className="w-9 h-9 relative flex items-center justify-center">
-      <svg
-        viewBox="0 0 40 40"
-        className="w-full h-full"
-        xmlns="http://www.w3.org/2000/svg"
-      >
-        <defs>
-          <radialGradient id="orb-grad-1" cx="35%" cy="35%" r="65%">
-            <stop offset="0%" stopColor="#7CB9FF" />
-            <stop offset="50%" stopColor="#4B7BF5" />
-            <stop offset="100%" stopColor="#1E3A8A" />
-          </radialGradient>
-          <radialGradient id="orb-grad-2" cx="60%" cy="30%" r="60%">
-            <stop offset="0%" stopColor="#93C5FD" />
-            <stop offset="60%" stopColor="#3B82F6" />
-            <stop offset="100%" stopColor="#1D4ED8" />
-          </radialGradient>
-          <radialGradient id="orb-grad-3" cx="40%" cy="60%" r="55%">
-            <stop offset="0%" stopColor="#60A5FA" />
-            <stop offset="70%" stopColor="#2563EB" />
-            <stop offset="100%" stopColor="#1E40AF" />
-          </radialGradient>
-          <filter id="orb-glow">
-            <feGaussianBlur stdDeviation="1" result="blur" />
-            <feMerge>
-              <feMergeNode in="blur" />
-              <feMergeNode in="SourceGraphic" />
-            </feMerge>
-          </filter>
-        </defs>
-
-        {/* Main orb body */}
-        <ellipse cx="20" cy="20" rx="9" ry="9" fill="url(#orb-grad-1)" filter="url(#orb-glow)">
-          <animate
-            attributeName="rx"
-            values="9;10;8;9"
-            dur="4s"
-            repeatCount="indefinite"
-          />
-          <animate
-            attributeName="ry"
-            values="9;8;10;9"
-            dur="4s"
-            repeatCount="indefinite"
-          />
-        </ellipse>
-
-        {/* Orbiting petal 1 */}
-        <ellipse cx="20" cy="20" rx="12" ry="5" fill="url(#orb-grad-2)" opacity="0.7">
-          <animateTransform
-            attributeName="transform"
-            type="rotate"
-            from="0 20 20"
-            to="360 20 20"
-            dur="6s"
-            repeatCount="indefinite"
-          />
-          <animate
-            attributeName="ry"
-            values="5;3;5"
-            dur="3s"
-            repeatCount="indefinite"
-          />
-        </ellipse>
-
-        {/* Orbiting petal 2 */}
-        <ellipse cx="20" cy="20" rx="11" ry="4" fill="url(#orb-grad-3)" opacity="0.5">
-          <animateTransform
-            attributeName="transform"
-            type="rotate"
-            from="120 20 20"
-            to="480 20 20"
-            dur="8s"
-            repeatCount="indefinite"
-          />
-          <animate
-            attributeName="rx"
-            values="11;8;11"
-            dur="4s"
-            repeatCount="indefinite"
-          />
-        </ellipse>
-
-        {/* Small satellite orb */}
-        <circle cx="30" cy="14" r="3" fill="url(#orb-grad-2)" opacity="0.8">
-          <animateTransform
-            attributeName="transform"
-            type="rotate"
-            from="0 20 20"
-            to="360 20 20"
-            dur="5s"
-            repeatCount="indefinite"
-          />
-          <animate
-            attributeName="r"
-            values="3;2;3"
-            dur="2.5s"
-            repeatCount="indefinite"
-          />
-        </circle>
-
-        {/* Highlight reflection */}
-        <ellipse cx="17" cy="16" rx="3" ry="2" fill="white" opacity="0.25">
-          <animate
-            attributeName="opacity"
-            values="0.25;0.4;0.25"
-            dur="3s"
-            repeatCount="indefinite"
-          />
-        </ellipse>
-      </svg>
+    <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-primary/20 bg-primary/[0.1]">
+      <Sparkles className="h-4 w-4 text-[#F0845A]" aria-hidden="true" />
     </div>
   )
 }
@@ -270,10 +160,10 @@ export default function ChatMessage({ message, index, onTimestampClick, onRetry 
       transition={{ duration: 0.4, delay: index * 0.04, ease: [0.25, 0.46, 0.45, 0.94] }}
       className="group relative"
     >
-      <div className={cn('flex gap-3 mb-5', isUser ? 'flex-row-reverse' : 'flex-row')}>
+      <div className={cn('mb-5 flex gap-3', isUser ? 'flex-row-reverse' : 'flex-row')}>
         {/* Avatar */}
         {isUser ? (
-          <div className="w-9 h-9 rounded-full flex items-center justify-center flex-shrink-0"
+          <div className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-xl"
             style={{
               background: 'linear-gradient(135deg, rgba(232, 98, 42, 0.15), rgba(232, 98, 42, 0.05))',
               border: '1px solid rgba(232, 98, 42, 0.2)',
@@ -288,7 +178,7 @@ export default function ChatMessage({ message, index, onTimestampClick, onRetry 
         )}
 
         {/* Message Content */}
-        <div className={cn('max-w-[80%]', isUser ? 'items-end' : 'items-start')}>
+        <div className={cn('min-w-0 max-w-[88%] sm:max-w-[80%]', isUser ? 'items-end' : 'items-start')}>
           <div
             className={cn(
               'rounded-2xl px-4 py-3',
@@ -458,7 +348,7 @@ export default function ChatMessage({ message, index, onTimestampClick, onRetry 
 
       {/* Action buttons on hover (AI messages only) */}
       {!isUser && (
-        <div className="absolute right-0 top-2 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity duration-200 flex items-center gap-1">
+        <div className="absolute right-0 top-2 flex items-center gap-1 opacity-100 transition-opacity duration-200 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100">
           <button
             onClick={handleCopy}
             className="w-7 h-7 rounded-lg flex items-center justify-center transition-colors hover:bg-white/5"

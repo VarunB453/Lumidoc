@@ -83,6 +83,8 @@ export default function UploadPage() {
   )
 
   const handleRemove = useCallback((fileId: string) => {
+    abortControllers.current.get(fileId)?.abort()
+    abortControllers.current.delete(fileId)
     setUploadQueue((prev) => prev.filter((f) => f.id !== fileId))
   }, [])
 
@@ -105,6 +107,8 @@ export default function UploadPage() {
   }, [updateQueuedFile])
 
   const handleClearAll = () => {
+    abortControllers.current.forEach((controller) => controller.abort())
+    abortControllers.current.clear()
     setUploadQueue([])
   }
 
@@ -126,19 +130,20 @@ export default function UploadPage() {
 
   return (
     <MainLayout>
-      <div className="p-6 lg:p-8 max-w-4xl mx-auto">
+      <div className="mx-auto max-w-4xl p-5 sm:p-6 lg:p-8">
         <motion.div
           initial={{ opacity: 0, y: -20 }}
           animate={{ opacity: 1, y: 0 }}
-          className="mb-8"
+          className="mb-7"
         >
           <div className="flex items-center justify-between">
             <div>
-              <h1 className="text-2xl font-display font-bold" style={{ color: '#F2F0E8' }}>
-                Upload Files
+              <p className="mb-2 text-sm text-text-muted">Bring your knowledge together</p>
+              <h1 className="text-3xl font-semibold tracking-tight text-text-primary">
+                Upload documents
               </h1>
-              <p className="mt-1" style={{ color: '#8A8A7A' }}>
-                Upload PDFs, audio, and video files for AI analysis
+              <p className="mt-2 text-sm text-text-muted">
+                Add PDFs, audio, and video to make them searchable with AI.
               </p>
             </div>
             {uploadQueue.length > 0 && (
@@ -188,14 +193,13 @@ export default function UploadPage() {
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
-            className="mt-6 flex items-center gap-3 p-4 rounded-2xl"
-            style={{ backgroundColor: 'rgba(232, 98, 42, 0.08)', border: '1px solid rgba(232, 98, 42, 0.2)' }}
+            className="mt-6 flex flex-col items-start gap-4 rounded-2xl border border-primary/20 bg-primary/[0.07] p-4 sm:flex-row sm:items-center"
           >
             <div className="flex-1">
-              <p className="text-sm font-medium" style={{ color: '#E8622A' }}>
+              <p className="text-sm font-medium text-[#F0845A]">
                 {readyFiles.length} file(s) ready for analysis
               </p>
-              <p className="text-xs mt-0.5" style={{ color: '#8A8A7A' }}>
+              <p className="mt-0.5 text-xs text-text-muted">
                 Start chatting with your uploaded content
               </p>
             </div>
@@ -210,15 +214,15 @@ export default function UploadPage() {
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            className="text-center py-12"
+            className="py-12 text-center"
           >
-            <div className="w-20 h-20 rounded-2xl flex items-center justify-center mx-auto mb-4" style={{ backgroundColor: 'rgba(232, 98, 42, 0.1)' }}>
-              <Upload className="w-10 h-10" style={{ color: '#E8622A' }} />
+            <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-primary/[0.1]">
+              <Upload className="h-8 w-8 text-[#F0845A]" aria-hidden="true" />
             </div>
-            <h3 className="text-lg font-semibold mb-2" style={{ color: '#F2F0E8' }}>
+            <h3 className="mb-2 text-lg font-semibold text-text-primary">
               No files in queue
             </h3>
-            <p className="text-sm max-w-sm mx-auto" style={{ color: '#8A8A7A' }}>
+            <p className="mx-auto max-w-sm text-sm text-text-muted">
               Drag and drop files above or click to browse your device
             </p>
           </motion.div>
