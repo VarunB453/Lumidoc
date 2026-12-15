@@ -140,9 +140,12 @@ class FileService:
         # Best-effort: remove the vector namespace.
         try:
             await vector_store.delete_namespace(user_id, file_id)
+        except Exception as e:
+            logger.warning("vector_delete_failed", file_id=file_id, error=str(e))
+        try:
             await DocumentChunkModel.delete_for_file(user_id, file_id)
         except Exception as e:
-            logger.warning("file_index_delete_failed", file_id=file_id, error=str(e))
+            logger.warning("document_chunks_delete_failed", file_id=file_id, error=str(e))
 
     async def download_url(self, file_id: str, user_id: str) -> str:
         doc = await self.get(file_id, user_id)

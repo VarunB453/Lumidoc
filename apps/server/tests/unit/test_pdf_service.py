@@ -50,6 +50,25 @@ def test_chunk_pages_empty():
     assert pdf_service.chunk_pages([]) == []
 
 
+def test_chunk_pages_preserves_detected_section_headings():
+    chunks = pdf_service.chunk_pages(
+        [
+            {
+                "page": 2,
+                "text": "Overview\nThis section explains the system.",
+                "blocks": [
+                    {"text": "Overview", "font_size": 18.0},
+                    {"text": "This section explains the system.", "font_size": 10.0},
+                ],
+            }
+        ]
+    )
+
+    assert chunks
+    assert all(chunk["section"] == "Overview" for chunk in chunks)
+    assert all(chunk["page"] == 2 for chunk in chunks)
+
+
 def test_chunk_size_constraints():
     svc = PDFService()
     assert svc.CHUNK_SIZE == 512
