@@ -20,10 +20,17 @@ interface ChatMessageProps {
   message: Message
   index: number
   onTimestampClick?: (ref: TimestampRef) => void
+  onSourceClick?: (fileId: string, page: number) => void
   onRetry?: () => void
 }
 
-export default function ChatMessage({ message, index, onTimestampClick, onRetry }: ChatMessageProps) {
+export default function ChatMessage({
+  message,
+  index,
+  onTimestampClick,
+  onSourceClick,
+  onRetry,
+}: ChatMessageProps) {
   const isUser = message.role === 'user'
   const [feedback, setFeedback] = useState<'up' | 'down' | null>(
     message.feedback ?? null,
@@ -266,7 +273,18 @@ export default function ChatMessage({ message, index, onTimestampClick, onRetry 
                       )}
                       <p className="text-text-muted line-clamp-3 font-body">{chunk.text}</p>
                       {chunk.page != null && (
-                        <span className="text-primary font-mono">Page {chunk.page}</span>
+                        onSourceClick ? (
+                          <button
+                            type="button"
+                            onClick={() => onSourceClick(chunk.file_id, chunk.page!)}
+                            className="mt-1 inline-flex rounded px-1 text-primary font-mono underline decoration-primary/30 underline-offset-2 hover:decoration-primary focus-ring"
+                            aria-label={`Open source on page ${chunk.page}`}
+                          >
+                            Page {chunk.page}
+                          </button>
+                        ) : (
+                          <span className="text-primary font-mono">Page {chunk.page}</span>
+                        )
                       )}
                       {chunk.start_time != null && chunk.end_time != null && (
                         <span className="text-primary ml-2 font-mono">

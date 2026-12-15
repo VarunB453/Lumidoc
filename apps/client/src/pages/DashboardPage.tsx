@@ -317,7 +317,6 @@ export default function DashboardPage() {
                 <h2 id="recent-conversations-heading" className="text-lg font-semibold text-text-primary">Recent conversations</h2>
                 <p className="mt-1 text-xs text-text-muted">Continue a thread or start fresh</p>
               </div>
-              <button type="button" onClick={() => navigate('/files')} className="sr-only">Browse files</button>
             </div>
             <div className="overflow-hidden rounded-2xl border border-white/[0.07] bg-[#17191C]">
               {isLoading ? (

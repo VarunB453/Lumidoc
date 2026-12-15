@@ -136,12 +136,13 @@ export default function Sidebar() {
   }
 
   return (
-    <aside
-      className="app-sidebar fixed left-0 top-0 z-40 hidden h-full flex-col overflow-hidden transition-[width] duration-300 ease-[cubic-bezier(0.4,0,0.2,1)] md:flex"
-      style={{
-        width: sidebarCollapsed ? 60 : 240,
-      }}
-    >
+    <>
+      <aside
+        className="app-sidebar fixed left-0 top-0 z-40 hidden h-full flex-col overflow-hidden transition-[width] duration-300 ease-[cubic-bezier(0.4,0,0.2,1)] md:flex"
+        style={{
+          width: sidebarCollapsed ? 60 : 240,
+        }}
+      >
       {/* Logo + New button */}
       <div className={cn("px-4 pt-5 pb-3 flex items-center", sidebarCollapsed ? "justify-center" : "justify-between")}>
         {!sidebarCollapsed && (
@@ -301,29 +302,30 @@ export default function Sidebar() {
           </>
         )}
       </div>
-    </aside>
-    <nav
-      aria-label="Primary navigation"
-      className="mobile-bottom-nav fixed inset-x-0 bottom-0 z-40 grid grid-cols-4 border-t border-white/[0.08] bg-[#17191C]/95 backdrop-blur-xl md:hidden"
-    >
-      {navItems.map((item) => {
-        const isActive = location.pathname === item.path
-        return (
-          <button
-            key={item.path}
-            type="button"
-            onClick={() => handleNavClick(item)}
-            aria-current={isActive ? 'page' : undefined}
-            className={cn(
-              'flex min-h-16 flex-col items-center justify-center gap-1 text-[10px] font-medium transition-colors',
-              isActive ? 'text-[#F0845A]' : 'text-[#A2A3A6] hover:text-[#F4F3EF]',
-            )}
-          >
-            <item.icon className="h-[18px] w-[18px]" aria-hidden="true" />
-            {item.label}
-          </button>
-        )
-      })}
-    </nav>
+      </aside>
+      <nav
+        aria-label="Primary navigation"
+        className="mobile-bottom-nav fixed inset-x-0 bottom-0 z-40 grid grid-cols-4 border-t border-white/[0.08] bg-[#17191C]/95 backdrop-blur-xl md:hidden"
+      >
+        {navItems.map((item) => {
+          const isActive = location.pathname === item.path
+          return (
+            <button
+              key={item.path}
+              type="button"
+              onClick={() => handleNavClick(item)}
+              aria-current={isActive ? 'page' : undefined}
+              className={cn(
+                'flex min-h-16 flex-col items-center justify-center gap-1 text-[10px] font-medium transition-colors',
+                isActive ? 'text-[#F0845A]' : 'text-[#A2A3A6] hover:text-[#F4F3EF]',
+              )}
+            >
+              <item.icon className="h-[18px] w-[18px]" aria-hidden="true" />
+              {item.label}
+            </button>
+          )
+        })}
+      </nav>
+    </>
   )
 }

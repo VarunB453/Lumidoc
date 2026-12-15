@@ -17,6 +17,7 @@ import ChatInput, { type ChatPanel } from '@/components/chat/ChatInput'
 import TypingIndicator from '@/components/chat/TypingIndicator'
 import FilePickerPanel from '@/components/chat/FilePickerPanel'
 import TranslatePanel from '@/components/chat/TranslatePanel'
+import FileDetailPanel from '@/components/files/FileDetailPanel'
 import {
   buildAssetUrl,
   chatApi,
@@ -74,6 +75,10 @@ export default function ChatPage() {
   const [renameTitle, setRenameTitle] = useState('')
   const [isSavingTitle, setIsSavingTitle] = useState(false)
   const [isUpdatingFavorite, setIsUpdatingFavorite] = useState(false)
+  const [previewedPdf, setPreviewedPdf] = useState<{
+    file: FileMetadata
+    page: number
+  } | null>(null)
   const messagesEndRef = useRef<HTMLDivElement>(null)
   const streamHandleRef = useRef<StreamHandle | null>(null)
   const conversation = conversations.find((c) => c.id === id)
@@ -609,6 +614,13 @@ export default function ChatPage() {
                 key={message.id}
                 message={message}
                 index={index}
+                onSourceClick={(fileId, page) => {
+                  const sourceFile = files.find(
+                    (file) => file.id === fileId && file.file_type === 'pdf',
+                  )
+                  if (sourceFile) setPreviewedPdf({ file: sourceFile, page })
+                  else toast.error('The cited document is unavailable.')
+                }}
                 onTimestampClick={
                   playableFile && mediaUrlFileId === playableFile.id
                     ? handleTimestampClick
@@ -674,6 +686,15 @@ export default function ChatPage() {
           />
         </div>
       </div>
+      <AnimatePresence>
+        {previewedPdf && (
+          <FileDetailPanel
+            file={previewedPdf.file}
+            initialPage={previewedPdf.page}
+            onClose={() => setPreviewedPdf(null)}
+          />
+        )}
+      </AnimatePresence>
     </MainLayout>
   )
 }

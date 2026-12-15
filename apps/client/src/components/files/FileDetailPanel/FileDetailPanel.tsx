@@ -25,6 +25,7 @@ import { useStore } from '@/store'
 
 interface Props {
   file: FileMetadata
+  initialPage?: number
   onClose: () => void
 }
 
@@ -34,7 +35,7 @@ const POLL_INTERVAL_MS = 2500
  * Right-rail detail panel: lazy-loads the summary + timestamp segments for a
  * file. Polls until the backend returns ready data, then stops.
  */
-export default function FileDetailPanel({ file, onClose }: Props) {
+export default function FileDetailPanel({ file, initialPage, onClose }: Props) {
   const navigate = useNavigate()
   const { createConversation } = useStore()
   const [summary, setSummary] = useState<SummaryResponse | null>(null)
@@ -290,7 +291,7 @@ export default function FileDetailPanel({ file, onClose }: Props) {
             {pdfUrl ? (
               <iframe
                 title={`PDF preview: ${file.original_name}`}
-                src={pdfUrl}
+                src={`${pdfUrl}#page=${initialPage ?? 1}`}
                 className="h-[min(58vh,680px)] w-full rounded-xl border border-white/[0.08] bg-white"
               />
             ) : pdfError ? (
